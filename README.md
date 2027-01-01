@@ -15,7 +15,7 @@ godot --headless --path . --quit-after 2
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, the player creator mapping, budget, and save/edit/delete flow, and the exact landing-odds heat map.
+The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, the player creator mapping, budget, and save/edit/delete flow, the exact landing-odds heat map, and the map builder paint, validation, and save/load flow.
 
 ## Player creator
 
@@ -29,15 +29,20 @@ Open **Player Creator** from the golfer select panel. Choose a tier first:
 
 Each of the 20 slots (5 clubs x Range, Accuracy, Shot Shaping, Approach) takes 1-4 stars. The creator shows the running total against that tier's minimum and maximum, and it will not save a sheet outside the range. Club stats are derived from the same star mapping used by the official roster. Custom golfers are stored in `user://custom_golfers.json`, appear in golfer select marked `[custom]`, and can be edited or deleted.
 
+## Map builder
+
+Open **Map Builder** from the play menu. Create a grid, paint terrain, and set the hole name, number, and par. Brush, fill, rectangle, and eraser are available, with undo and redo. A hole needs at least one pink tee and one green square before playtest. Custom holes save under `user://custom_holes/`. Maps and courses save in `user://custom_courses.json` and show a par total. Official Origin A data stays read-only; use **Duplicate selected to edit** to make a custom copy. An optional background image can sit under the grid, with opacity, offset, and scale for tracing course art.
+
 ## Play the included hole
 
 1. Choose a golfer, or create a custom golfer.
-2. Pink tee is required at even par. Purple is offered in the menu, and the engine rejects it while the score is par or better.
-3. Start Origin A Hole 1.
-4. Choose a club, hook or slice, and click a target on a straight line from the ball.
-5. The white overlay is the intended path. The landing-odds heat map shades each square by the exact chance the ball finishes there, including wind drift and a possible tree hit. The summary panel lists on-target, within 1, green, water/OB, sand, rough, and rock-bounce chances. Toggle the heat map off if you want the bare terrain.
-6. Swing to roll.
-7. Dice results, weather, fringe and putting choices, and the scorecard are on the right.
+2. Choose Origin A Hole 1, or a custom hole or map.
+3. Pink tee is required at even par. Purple is offered in the menu, and the engine rejects it while the score is par or better.
+4. Start the selected hole.
+5. Choose a club, hook or slice, and click a target on a straight line from the ball.
+6. The white overlay is the intended path. The landing-odds heat map shades each square by the exact chance the ball finishes there, including wind drift and a possible tree hit. The summary panel lists on-target, within 1, green, water/OB, sand, rough, and rock-bounce chances. Toggle the heat map off if you want the bare terrain.
+7. Swing to roll.
+8. Dice results, weather, fringe and putting choices, and the scorecard are on the right.
 
 ## Project structure
 
@@ -47,7 +52,9 @@ Each of the 20 slots (5 clubs x Range, Accuracy, Shot Shaping, Approach) takes 1
 - `data/rules_config.json` — rulings and the defaults chosen for open questions.
 - `engine/player_creator.gd` — star budget, validation, and star-to-stat derivation for custom golfers.
 - `engine/scatter_odds.gd` — exact scatter convolution, tree-hit weighting, and landing summaries.
+- `engine/map_builder.gd` — hole painting, validation, course grouping, and JSON save/load.
 - `ui/main.gd` and `scenes/main.tscn` — minimal playable scene and golfer select.
+- `ui/builder.gd` and `scenes/builder.tscn` — in-game map builder.
 - `ui/creator.gd` and `scenes/creator.tscn` — player creator screen.
 - `tools/import_golfers.py` — rebuilds `data/golfers.json` from `data/source/player_cards.xlsx`.
 - `tools/digitize_origin_a.py` — rebuilds the hole grid from `data/source/origin_a_map.png`.

@@ -28,6 +28,9 @@ func _init() -> void:
 	_test_scatter_odds_reference_cases()
 	_test_scatter_odds_weather_and_trees()
 	_test_scatter_odds_follow_shot_plan()
+	_test_map_builder_paint_and_history_ops()
+	_test_map_builder_validation_and_roundtrip()
+	_test_map_builder_courses_and_official_copy()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -719,3 +722,101 @@ func _test_scatter_odds_follow_shot_plan() -> void:
 	var terrain_mass := float(summary.get("green", 0.0)) + float(summary.get("water_ob", 0.0)) + float(summary.get("sand", 0.0)) + float(summary.get("rough", 0.0)) + float(summary.get("rock", 0.0)) + float(summary.get("other", 0.0))
 	_ok(_near(terrain_mass, 1.0, 0.0000001), "landing summary terrain chances sum to 1")
 	_ok(float(summary.get("within_1", 0.0)) + 0.0000001 >= float(summary.get("on_target", 0.0)), "within 1 square includes the on-target chance")
+
+
+func _test_map_builder_paint_and_history_ops() -> void:
+	var hole := HgMapBuilder.blank_hole(8, 6, "R")
+	_ok(int(hole["width"]) == 8 and int(hole["height"]) == 6, "new hole uses the chosen grid size")
+	_ok(HgMapBuilder.terrain_at(hole, Vector2i(0, 0)) == "R", "new hole starts as rough")
+	HgMapBuilder.paint_brush(hole, Vector2i(3, 2), "F", 3)
+	_ok(HgMapBuilder.terrain_at(hole, Vector2i(3, 2)) == "F", "brush paints the center cell")
+	_ok(HgMapBuilder.terrain_at(hole, Vector2i(2, 1)) == "F" and HgMapBuilder.terrain_at(hole, Vector2i(4, 3)) == "F", "size 3 brush paints a 3 by 3 block")
+	HgMapBuilder.paint_rect(hole, Vector2i(0, 0), Vector2i(2, 1), "W")
+	_ok(HgMapBuilder.terrain_at(hole, Vector2i(2, 1)) == "W" and HgMapBuilder.terrain_at(hole, Vector2i(3, 1)) == "F", "rectangle fill stays inside the dragged corners")
+	HgMapBuilder.set_cell(hole, Vector2i(6, 4), "S")
+	HgMapBuilder.flood_fill(hole, Vector2i(6, 4), "K")
+	_ok(HgMapBuilder.terrain_at(hole, Vector2i(6, 4)) == "K", "fill replaces the connected sand square")
+	HgMapBuilder.set_cell(hole, Vector2i(1, 4), "P")
+	HgMapBuilder.set_cell(hole, Vector2i(6, 1), "G")
+	_ok(hole["tees"]["pink"].size() == 1 and hole["green_cells"].size() == 1, "painting tees and greens updates the engine marker lists")
+	var before := HgMapBuilder.snapshot(hole)
+	HgMapBuilder.set_cell(hole, Vector2i(1, 4), "R")
+	_ok(hole["tees"]["pink"].is_empty(), "erasing a pink tee removes it from the tee list")
+	hole = before
+	_ok(HgMapBuilder.terrain_at(hole, Vector2i(1, 4)) == "P", "a snapshot restore brings the painted tee back")
+
+
+func _test_map_builder_validation_and_roundtrip() -> void:
+	var hole := HgMapBuilder.blank_hole(10, 8, "R")
+	hole["name"] = "Test Hole"
+	hole["par"] = 3
+	var missing := HgMapBuilder.validate_hole(hole)
+	_ok(not missing["ok"], "a hole with no pink tee or green is rejected")
+	_ok(missing["errors"].has("Add at least one pink tee."), "validation names the missing pink tee")
+	_ok(missing["errors"].has("Add at least one green square."), "validation names the missing green")
+	HgMapBuilder.set_cell(hole, Vector2i(1, 1), "P")
+	HgMapBuilder.paint_rect(hole, Vector2i(7, 5), Vector2i(8, 6), "G")
+	var ready := HgMapBuilder.validate_hole(hole)
+	_ok(ready["ok"], "a named hole with a pink tee and green is playable")
+	_ok(ready["warnings"].has("No purple tee. Over-par rounds will have nowhere to start from the purple tee."), "missing purple tee is a warning")
+
+	var path := "user://test_builder_hole.json"
+	_ok(HgMapBuilder.save_hole_file(hole, path), "hole saves as engine JSON")
+	var loaded := HgMapBuilder.load_hole_file(path)
+	_ok(str(loaded.get("name", "")) == "Test Hole" and int(loaded.get("par", 0)) == 3, "saved hole keeps name and par")
+	_ok(loaded.get("rows", []) == hole.get("rows", []), "saved hole keeps the painted rows")
+	var grid := HgGridMap.load_json(path)
+	_ok(grid.pink_tees.size() == 1 and grid.green_cells.size() == 4, "the rules engine loads the saved hole markers")
+	_ok(grid.terrain_at(Vector2i(1, 1)) == "P" and grid.is_current_green(Vector2i(7, 5)), "loaded grid matches the painted tee and green")
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	var official := HgMapBuilder.load_hole_file(HgMapBuilder.OFFICIAL_HOLE_PATH)
+	var official_check := HgMapBuilder.validate_hole(official)
+	_ok(official_check["ok"], "official Origin A hole 1 passes builder validation")
+	_ok(int(official.get("width", 0)) == 61 and int(official.get("height", 0)) == 40, "official hole keeps its 61 by 40 grid")
+
+
+func _test_map_builder_courses_and_official_copy() -> void:
+	var official := HgMapBuilder.load_hole_file(HgMapBuilder.OFFICIAL_HOLE_PATH)
+	var copy := HgMapBuilder.duplicate_hole(official, "Origin practice")
+	_ok(str(copy.get("id", "")) != str(official.get("id", "")), "duplicate gets a new hole id")
+	_ok(str(copy.get("name", "")) == "Origin practice" and bool(copy.get("custom", false)), "duplicate is an editable custom hole")
+	_ok(copy.get("rows", []) == official.get("rows", []), "duplicate keeps the official layout")
+
+	var hole_a := HgMapBuilder.blank_hole(8, 6, "F")
+	hole_a["id"] = "test_hole_a"
+	hole_a["name"] = "Hole A"
+	hole_a["par"] = 3
+	hole_a["hole"] = 1
+	HgMapBuilder.set_cell(hole_a, Vector2i(1, 1), "P")
+	HgMapBuilder.set_cell(hole_a, Vector2i(6, 4), "G")
+	var hole_b := HgMapBuilder.blank_hole(8, 6, "F")
+	hole_b["id"] = "test_hole_b"
+	hole_b["name"] = "Hole B"
+	hole_b["par"] = 5
+	hole_b["hole"] = 2
+	HgMapBuilder.set_cell(hole_b, Vector2i(1, 2), "P")
+	HgMapBuilder.set_cell(hole_b, Vector2i(6, 3), "G")
+	_ok(HgMapBuilder.save_custom_hole(hole_a) and HgMapBuilder.save_custom_hole(hole_b), "custom holes save under user://")
+
+	var course := HgMapBuilder.blank_course("map")
+	course["id"] = "test_map"
+	course["name"] = "Practice Map"
+	course["holes"] = ["test_hole_a", "test_hole_b"]
+	var holes := {
+		"test_hole_a": HgMapBuilder.normalize_hole(hole_a),
+		"test_hole_b": HgMapBuilder.normalize_hole(hole_b),
+	}
+	var check := HgMapBuilder.validate_course(course, holes)
+	_ok(int(check["par_total"]) == 8, "map par total sums the hole pars")
+	_ok(check["warnings"].size() > 0, "a 2-hole map warns that maps are usually 6 holes")
+	var course_path := "user://test_custom_courses.json"
+	_ok(HgMapBuilder.upsert_course(course, course_path), "course saves to user JSON")
+	var loaded := HgMapBuilder.load_courses(course_path)
+	_ok(loaded.size() == 1 and str(loaded[0].get("name", "")) == "Practice Map", "saved course loads back")
+	_ok(HgMapBuilder.course_par_total(loaded[0], holes) == 8, "loaded course keeps the par total")
+	HgMapBuilder.delete_custom_hole("test_hole_a")
+	HgMapBuilder.delete_custom_hole("test_hole_b")
+	if FileAccess.file_exists(course_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(course_path))

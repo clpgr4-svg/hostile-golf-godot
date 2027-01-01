@@ -8,6 +8,7 @@ const MAP_ORIGIN := Vector2(16, 48)
 var roster: Array = []
 var match_state: HgMatchState
 var selected_golfer: int = 0
+var selected_hole_path: String = HgMapBuilder.OFFICIAL_HOLE_PATH
 var tee_color: String = "pink"
 var club: String = "driver"
 var shape: String = "straight"
@@ -21,6 +22,8 @@ var last_result: Dictionary = {}
 var show_landing_odds: bool = true
 
 var golfer_box: OptionButton
+var hole_box: OptionButton
+var course_box: OptionButton
 var tee_box: OptionButton
 var club_box: OptionButton
 var shape_box: OptionButton
@@ -37,6 +40,15 @@ func _ready() -> void:
 	if OS.get_environment("HG_OPEN_CREATOR") == "1":
 		get_tree().change_scene_to_file("res://scenes/creator.tscn")
 		return
+	if OS.get_environment("HG_OPEN_BUILDER") == "1":
+		get_tree().change_scene_to_file("res://scenes/builder.tscn")
+		return
+	if HgMapBuilder.pending_play_path != "":
+		selected_hole_path = HgMapBuilder.pending_play_path
+		HgMapBuilder.pending_play_path = ""
+		_select_hole_path(selected_hole_path)
+		_start_hole()
+		status = "Playtesting %s." % _selected_hole_name()
 	if OS.get_environment("HG_AUTOSTART") == "1":
 		_start_hole()
 		# Aim a legal driver shot so the preview overlay is visible.
@@ -120,6 +132,27 @@ func _build_ui() -> void:
 	delete_custom.pressed.connect(_delete_selected_custom)
 	panel.add_child(delete_custom)
 
+	hole_box = OptionButton.new()
+	hole_box.item_selected.connect(func(index: int) -> void:
+		selected_hole_path = str(hole_box.get_item_metadata(index))
+		queue_redraw()
+	)
+	panel.add_child(hole_box)
+	_reload_hole_box()
+
+	course_box = OptionButton.new()
+	course_box.item_selected.connect(_on_course_selected)
+	panel.add_child(course_box)
+	_reload_course_box()
+
+	var builder_button := Button.new()
+	builder_button.text = "Map Builder"
+	builder_button.pressed.connect(func() -> void:
+		HgMapBuilder.pending_edit_path = selected_hole_path
+		get_tree().change_scene_to_file("res://scenes/builder.tscn")
+	)
+	panel.add_child(builder_button)
+
 	tee_box = OptionButton.new()
 	tee_box.add_item("Pink tee", 0)
 	tee_box.add_item("Purple tee", 1)
@@ -129,7 +162,7 @@ func _build_ui() -> void:
 	panel.add_child(tee_box)
 
 	var start := Button.new()
-	start.text = "Start Origin A Hole 1"
+	start.text = "Start selected hole"
 	start.pressed.connect(_start_hole)
 	panel.add_child(start)
 
@@ -285,11 +318,79 @@ func _delete_selected_custom() -> void:
 	_refresh()
 
 
+func _reload_hole_box() -> void:
+	if hole_box == null:
+		return
+	hole_box.clear()
+	var selected := 0
+	var holes := HgMapBuilder.list_play_holes()
+	for i in range(holes.size()):
+		var item: Dictionary = holes[i]
+		var mark := "  [official]" if item.get("official", false) else "  [custom]"
+		hole_box.add_item("%s%s  par %d" % [item.get("name", ""), mark, int(item.get("par", 0))], i)
+		hole_box.set_item_metadata(i, str(item.get("path", "")))
+		if str(item.get("path", "")) == selected_hole_path:
+			selected = i
+	if holes.size() > 0:
+		hole_box.select(selected)
+		selected_hole_path = str(hole_box.get_item_metadata(selected))
+
+
+func _reload_course_box() -> void:
+	if course_box == null:
+		return
+	course_box.clear()
+	course_box.add_item("Courses and maps")
+	var holes_by_id := HgMapBuilder.holes_by_id()
+	for course in HgMapBuilder.load_courses():
+		var par_total := HgMapBuilder.course_par_total(course, holes_by_id)
+		course_box.add_item("%s  %d holes  par %d" % [course.get("name", ""), course.get("holes", []).size(), par_total])
+		course_box.set_item_metadata(course_box.item_count - 1, str(course.get("id", "")))
+
+
+func _on_course_selected(index: int) -> void:
+	if index <= 0:
+		return
+	var course_id := str(course_box.get_item_metadata(index))
+	for course in HgMapBuilder.load_courses():
+		if str(course.get("id", "")) != course_id:
+			continue
+		var hole_ids: Array = course.get("holes", [])
+		if hole_ids.is_empty():
+			status = "That map has no holes."
+			_refresh_text()
+			return
+		var first_id := str(hole_ids[0])
+		var path := HgMapBuilder.custom_hole_path(first_id)
+		if first_id == "origin_a_hole_1":
+			path = HgMapBuilder.OFFICIAL_HOLE_PATH
+		selected_hole_path = path
+		_select_hole_path(path)
+		status = "Selected %s. Starting hole: %s." % [course.get("name", ""), first_id]
+		_refresh()
+		return
+
+
+func _select_hole_path(path: String) -> void:
+	if hole_box == null:
+		return
+	for i in range(hole_box.item_count):
+		if str(hole_box.get_item_metadata(i)) == path:
+			hole_box.select(i)
+			selected_hole_path = path
+			return
+
+
+func _selected_hole_name() -> String:
+	var hole := HgMapBuilder.load_hole_file(selected_hole_path)
+	return str(hole.get("name", selected_hole_path))
+
+
 func _start_hole() -> void:
 	if roster.is_empty():
 		status = "No golfers loaded."
 		return
-	var hole := HgGridMap.load_json("res://data/holes/origin_a_hole_1.json")
+	var hole := HgGridMap.load_json(selected_hole_path)
 	match_state = HgMatchState.new(HgRulesConfig.new(), int(Time.get_unix_time_from_system()))
 	var golfer: HgGolfer = roster[selected_golfer]
 	var started := match_state.start_solo(golfer, hole, tee_color)
@@ -374,7 +475,7 @@ func _cell_at(pos: Vector2) -> Vector2i:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.12, 0.09))
-	var hole := HgGridMap.load_json("res://data/holes/origin_a_hole_1.json")
+	var hole := HgGridMap.load_json(selected_hole_path)
 	if match_state != null:
 		hole = match_state.grid
 	for y in range(hole.height):
