@@ -1,0 +1,376 @@
+extends Control
+
+## Minimal solo scene. Rules live in HgMatchState; this file only draws and collects input.
+
+const CELL := 14
+const MAP_ORIGIN := Vector2(16, 48)
+
+var roster: Array = []
+var match_state: HgMatchState
+var selected_golfer: int = 0
+var tee_color: String = "pink"
+var club: String = "driver"
+var shape: String = "straight"
+var shape_spaces: int = 0
+var target: Vector2i = Vector2i(-1, -1)
+var strategist: bool = false
+var scrambler_tree_dice: int = -1
+var status: String = "Choose a golfer and start the hole."
+var preview: Dictionary = {}
+var last_result: Dictionary = {}
+
+var golfer_box: OptionButton
+var tee_box: OptionButton
+var club_box: OptionButton
+var shape_box: OptionButton
+var shape_spin: SpinBox
+var info: RichTextLabel
+var log_label: RichTextLabel
+var score_label: Label
+
+
+func _ready() -> void:
+	roster = HgGolfer.load_roster()
+	_build_ui()
+	if OS.get_environment("HG_AUTOSTART") == "1":
+		_start_hole()
+		# Aim a legal driver shot so the preview overlay is visible.
+		target = Vector2i(40, 35)
+		club = "driver"
+		_update_preview()
+		status = "Demo hole started. White cells are the shot preview."
+	_refresh()
+
+
+func _build_ui() -> void:
+	var panel := VBoxContainer.new()
+	panel.position = Vector2(890, 12)
+	panel.size = Vector2(500, 830)
+	add_child(panel)
+
+	var title := Label.new()
+	title.text = "Hostile Golf"
+	title.add_theme_font_size_override("font_size", 28)
+	panel.add_child(title)
+
+	golfer_box = OptionButton.new()
+	for i in range(roster.size()):
+		var golfer: HgGolfer = roster[i]
+		golfer_box.add_item("%s  %s  L%d  %s" % [golfer.golfer_name, golfer.tier, golfer.level, golfer.ability_name], i)
+	golfer_box.item_selected.connect(func(index: int) -> void:
+		selected_golfer = index
+		_refresh()
+	)
+	panel.add_child(golfer_box)
+
+	tee_box = OptionButton.new()
+	tee_box.add_item("Pink tee", 0)
+	tee_box.add_item("Purple tee", 1)
+	tee_box.item_selected.connect(func(index: int) -> void:
+		tee_color = "pink" if index == 0 else "purple"
+	)
+	panel.add_child(tee_box)
+
+	var start := Button.new()
+	start.text = "Start Origin A Hole 1"
+	start.pressed.connect(_start_hole)
+	panel.add_child(start)
+
+	club_box = OptionButton.new()
+	for club_id in ["driver", "wood", "long_iron", "short_iron", "wedge"]:
+		club_box.add_item(club_id.replace("_", " "))
+	club_box.item_selected.connect(func(index: int) -> void:
+		club = ["driver", "wood", "long_iron", "short_iron", "wedge"][index]
+		_update_preview()
+	)
+	panel.add_child(club_box)
+
+	shape_box = OptionButton.new()
+	shape_box.add_item("Straight")
+	shape_box.add_item("Hook")
+	shape_box.add_item("Slice")
+	shape_box.item_selected.connect(func(index: int) -> void:
+		shape = ["straight", "hook", "slice"][index]
+		_update_preview()
+	)
+	panel.add_child(shape_box)
+
+	shape_spin = SpinBox.new()
+	shape_spin.min_value = 0
+	shape_spin.max_value = 10
+	shape_spin.value = 0
+	shape_spin.prefix = "Hook/slice spaces "
+	shape_spin.value_changed.connect(func(value: float) -> void:
+		shape_spaces = int(value)
+		_update_preview()
+	)
+	panel.add_child(shape_spin)
+
+	var swing := Button.new()
+	swing.text = "Swing"
+	swing.pressed.connect(_swing)
+	panel.add_child(swing)
+
+	var fringe_yes := Button.new()
+	fringe_yes.text = "Declare fringe putt"
+	fringe_yes.pressed.connect(func() -> void:
+		if match_state != null and match_state.awaiting_fringe:
+			match_state.declare_fringe_putt(true)
+			status = "Fringe putt declared."
+			_refresh()
+	)
+	panel.add_child(fringe_yes)
+
+	var fringe_no := Button.new()
+	fringe_no.text = "Play on from fringe"
+	fringe_no.pressed.connect(func() -> void:
+		if match_state != null and match_state.awaiting_fringe:
+			match_state.declare_fringe_putt(false)
+			status = "Playing on."
+			_refresh()
+	)
+	panel.add_child(fringe_no)
+
+	var deadeye := Button.new()
+	deadeye.text = "Deadeye: keep approach"
+	deadeye.pressed.connect(func() -> void:
+		if match_state != null and match_state.awaiting_deadeye:
+			match_state.decline_deadeye()
+			status = "Approach kept."
+			_refresh()
+	)
+	panel.add_child(deadeye)
+
+	var deadeye_reroll := Button.new()
+	deadeye_reroll.text = "Deadeye: reroll all approach dice"
+	deadeye_reroll.pressed.connect(func() -> void:
+		if match_state != null and match_state.awaiting_deadeye:
+			var faces: Array = match_state.pending_shot.get("approach_faces", [])
+			var mask: Array = []
+			for _i in range(faces.size()):
+				mask.append(true)
+			match_state.resolve_deadeye(mask)
+			status = "Approach dice rerolled."
+			_refresh()
+	)
+	panel.add_child(deadeye_reroll)
+
+	var putt := Button.new()
+	putt.text = "Putt"
+	putt.pressed.connect(func() -> void:
+		if match_state != null and match_state.phase == "putting":
+			var outcome := match_state.putt(false)
+			status = "Putt result: %s" % str(outcome)
+			_refresh()
+	)
+	panel.add_child(putt)
+
+	var skip := Button.new()
+	skip.text = "2-putt: skip roll and go to 1"
+	skip.pressed.connect(func() -> void:
+		if match_state != null and match_state.phase == "putting":
+			var outcome := match_state.putt(true)
+			status = "Skipped to 1-putt." if outcome.get("ok", false) else str(outcome.get("error", ""))
+			_refresh()
+	)
+	panel.add_child(skip)
+
+	score_label = Label.new()
+	score_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(score_label)
+
+	info = RichTextLabel.new()
+	info.custom_minimum_size = Vector2(460, 180)
+	info.fit_content = false
+	info.scroll_active = true
+	panel.add_child(info)
+
+	log_label = RichTextLabel.new()
+	log_label.custom_minimum_size = Vector2(460, 220)
+	log_label.scroll_active = true
+	panel.add_child(log_label)
+
+
+func _start_hole() -> void:
+	if roster.is_empty():
+		status = "No golfers loaded."
+		return
+	var hole := HgGridMap.load_json("res://data/holes/origin_a_hole_1.json")
+	match_state = HgMatchState.new(HgRulesConfig.new(), int(Time.get_unix_time_from_system()))
+	var golfer: HgGolfer = roster[selected_golfer]
+	var started := match_state.start_solo(golfer, hole, tee_color)
+	if not started.get("ok", false):
+		status = str(started.get("error", "Could not start."))
+		match_state = null
+	else:
+		target = Vector2i(-1, -1)
+		preview = {}
+		last_result = {}
+		status = "Hole started. Click a target on a straight line from the ball."
+		club = "driver"
+		club_box.select(0)
+	_refresh()
+
+
+func _swing() -> void:
+	if match_state == null:
+		status = "Start a hole first."
+		_refresh()
+		return
+	if match_state.phase != "field":
+		status = "The field phase is over."
+		_refresh()
+		return
+	var result := match_state.commit_shot(_request())
+	last_result = result
+	if not result.get("ok", false):
+		status = str(result.get("error", "Illegal shot."))
+	else:
+		status = str(result.get("summary", "Shot resolved."))
+	_refresh()
+
+
+func _request() -> Dictionary:
+	return {
+		"club": club,
+		"target_x": target.x,
+		"target_y": target.y,
+		"shape": shape,
+		"shape_spaces": shape_spaces if shape != "straight" else 0,
+		"strategist": strategist,
+		"scrambler_tree_dice": scrambler_tree_dice,
+	}
+
+
+func _update_preview() -> void:
+	preview = {}
+	if match_state == null or match_state.phase != "field" or target.x < 0:
+		queue_redraw()
+		return
+	var golfer: HgGolfer = match_state.current()["golfer"]
+	strategist = golfer.ability == "strategist"
+	preview = match_state.preview_shot(_request())
+	queue_redraw()
+	_refresh_text()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if match_state == null or match_state.phase != "field":
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var cell := _cell_at(event.position)
+		if match_state.grid.in_bounds(cell):
+			target = cell
+			_update_preview()
+			if preview.get("ok", false):
+				status = "Preview ready. Range cost %d / %d. Scatter dice %d." % [
+					int(preview.get("range_cost", 0)),
+					int(preview.get("effective_range", 0)),
+					int(preview.get("scatter_dice", 0)),
+				]
+			else:
+				status = str(preview.get("error", "Illegal target."))
+			_refresh_text()
+
+
+func _cell_at(pos: Vector2) -> Vector2i:
+	var local := pos - MAP_ORIGIN
+	return Vector2i(int(floor(local.x / CELL)), int(floor(local.y / CELL)))
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.12, 0.09))
+	var hole := HgGridMap.load_json("res://data/holes/origin_a_hole_1.json")
+	if match_state != null:
+		hole = match_state.grid
+	for y in range(hole.height):
+		for x in range(hole.width):
+			var rect := Rect2(MAP_ORIGIN + Vector2(x * CELL, y * CELL), Vector2(CELL - 1, CELL - 1))
+			draw_rect(rect, _terrain_color(hole.terrain_at(Vector2i(x, y))))
+	if preview.get("ok", false):
+		for cell in preview.get("path", []):
+			if hole.in_bounds(cell):
+				var rect := Rect2(MAP_ORIGIN + Vector2(cell.x * CELL, cell.y * CELL), Vector2(CELL - 1, CELL - 1))
+				draw_rect(rect, Color(1, 1, 1, 0.35))
+		var aim: Vector2i = preview.get("aim_point", target)
+		if hole.in_bounds(aim):
+			draw_rect(Rect2(MAP_ORIGIN + Vector2(aim.x * CELL, aim.y * CELL), Vector2(CELL - 1, CELL - 1)), Color(1, 0.9, 0.2, 0.8), false, 2.0)
+	if target.x >= 0 and hole.in_bounds(target):
+		draw_rect(Rect2(MAP_ORIGIN + Vector2(target.x * CELL, target.y * CELL), Vector2(CELL - 1, CELL - 1)), Color(1, 1, 1), false, 2.0)
+	if match_state != null:
+		var ball: Vector2i = match_state.current().get("ball", Vector2i.ZERO)
+		var center := MAP_ORIGIN + Vector2(ball.x * CELL + CELL * 0.5, ball.y * CELL + CELL * 0.5)
+		draw_circle(center, 5.0, Color(0.95, 0.95, 0.95))
+		draw_circle(center, 5.0, Color(0.1, 0.1, 0.1), false, 1.5)
+	if last_result.get("landing", null) is Vector2i:
+		var landing: Vector2i = last_result["landing"]
+		if hole.in_bounds(landing):
+			draw_rect(Rect2(MAP_ORIGIN + Vector2(landing.x * CELL, landing.y * CELL), Vector2(CELL - 1, CELL - 1)), Color(1, 0.3, 0.2), false, 2.0)
+
+
+func _terrain_color(terrain: String) -> Color:
+	match terrain:
+		"F":
+			return Color(0.28, 0.62, 0.28)
+		"R":
+			return Color(0.62, 0.74, 0.48)
+		"T":
+			return Color(0.08, 0.28, 0.12)
+		"S":
+			return Color(0.82, 0.68, 0.28)
+		"W":
+			return Color(0.18, 0.42, 0.78)
+		"K":
+			return Color(0.45, 0.45, 0.45)
+		"G":
+			return Color(0.08, 0.42, 0.16)
+		"P":
+			return Color(0.95, 0.45, 0.7)
+		"U":
+			return Color(0.62, 0.22, 0.82)
+		_:
+			return Color(0.05, 0.05, 0.05)
+
+
+func _refresh() -> void:
+	queue_redraw()
+	_refresh_text()
+
+
+func _refresh_text() -> void:
+	if info == null:
+		return
+	var golfer: HgGolfer = roster[selected_golfer] if roster.size() > 0 else null
+	var lines: Array = []
+	if golfer != null:
+		lines.append("%s — %s" % [golfer.golfer_name, golfer.ability_text])
+	lines.append(status)
+	if match_state != null:
+		lines.append(match_state.weather_label())
+		lines.append("Phase: %s" % match_state.phase)
+		var player := match_state.current()
+		lines.append("Ball %s  strokes %d  penalties %d" % [str(player.get("ball", "")), int(player.get("strokes", 0)), int(player.get("penalties", 0))])
+		if player.get("putting", false):
+			lines.append("Putt distance: %d" % int(player.get("putt_distance", 0)))
+	if preview.get("ok", false):
+		lines.append("Preview path %d cells. Trees: %s. Tree dice %d. Approach dice %d." % [
+			preview.get("path", []).size(),
+			"yes" if preview.get("tree_triggered", false) else "no",
+			int(preview.get("tree_dice", 0)),
+			int(preview.get("approach_dice", 0)),
+		])
+	if last_result.get("ok", false):
+		lines.append("TREE %s" % str(last_result.get("tree_faces", [])))
+		lines.append("SCATTER %s" % str(last_result.get("scatter_faces", [])))
+		lines.append("APPROACH %s" % str(last_result.get("approach_faces", [])))
+	info.text = "\n".join(lines)
+	if match_state != null:
+		var card := match_state.scorecard()
+		var bits: Array = []
+		for row in card:
+			bits.append("%s: %d (%+d) par %d" % [row["name"], row["strokes"], row["to_par"], match_state.grid.par])
+		score_label.text = "Scorecard\n" + "\n".join(bits)
+		log_label.text = "\n".join(match_state.log_lines)
+	else:
+		score_label.text = "Scorecard"
+		log_label.text = ""

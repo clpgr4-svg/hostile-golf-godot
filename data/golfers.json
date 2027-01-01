@@ -1,0 +1,4033 @@
+{
+  "source": "data/source/player_cards.xlsx",
+  "notes": [
+    "Roster, tiers, and abilities come from ACTIVE PLAYERS.",
+    "Club stats come from FIGMA SHEET 1 when the golfer is present there.",
+    "Smit and the six pawn golfers are absent from FIGMA SHEET 1, so their club stats come from Master Sheet.",
+    "Pawn stats use Master Sheet rows 78-83, whose levels match the pawn band.",
+    "Printed 0 dice values are kept; the engine rolls at least 1 die when a roll is triggered.",
+    "Strategist text uses the FIGMA / Phil ruling of within 1 space of the tee."
+  ],
+  "golfers": [
+    {
+      "id": "scott",
+      "name": "Scott",
+      "tier": "pawn",
+      "level": 26,
+      "star_total": 26,
+      "ability": "closer",
+      "ability_name": "Closer",
+      "ability_text": "Add 3 to each 3-Putt roll.",
+      "clubs": {
+        "driver": {
+          "range": 24,
+          "scatter": {
+            "smooth": 16,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            6
+          ],
+          "tree": 4,
+          "approach": 8,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "wood": {
+          "range": 18,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 7,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "long_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 8,
+            "rough": 12,
+            "sand": 16
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            4
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 2,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "short_iron": {
+          "range": 12,
+          "scatter": {
+            "smooth": 6,
+            "rough": 9,
+            "sand": 12
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            3
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "wedge": {
+          "range": 7,
+          "scatter": {
+            "smooth": 2,
+            "rough": 4,
+            "sand": 6
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 3,
+          "approach": 4,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 1
+          }
+        }
+      },
+      "source_sheet": "Master Sheet",
+      "source_row": 80
+    },
+    {
+      "id": "joe",
+      "name": "Joe",
+      "tier": "pawn",
+      "level": 27,
+      "star_total": 27,
+      "ability": "scrambler",
+      "ability_name": "Scrambler",
+      "ability_text": "Roll any number of fewer TREE dice. For each die avoided, roll 3 additional SCATTER dice. A triggered TREE roll still uses at least 1 TREE die.",
+      "clubs": {
+        "driver": {
+          "range": 28,
+          "scatter": {
+            "smooth": 20,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            6
+          ],
+          "tree": 4,
+          "approach": 8,
+          "stars": {
+            "power": 2,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "wood": {
+          "range": 22,
+          "scatter": {
+            "smooth": 10,
+            "rough": 15,
+            "sand": 20
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 7,
+          "stars": {
+            "power": 2,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "long_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 8,
+            "rough": 12,
+            "sand": 16
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            4
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 2,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "short_iron": {
+          "range": 12,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 1
+          }
+        },
+        "wedge": {
+          "range": 6,
+          "scatter": {
+            "smooth": 2,
+            "rough": 4,
+            "sand": 6
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            2
+          ],
+          "tree": 4,
+          "approach": 3,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 1,
+            "approach": 2
+          }
+        }
+      },
+      "source_sheet": "Master Sheet",
+      "source_row": 78
+    },
+    {
+      "id": "ryan",
+      "name": "Ryan",
+      "tier": "pawn",
+      "level": 30,
+      "star_total": 30,
+      "ability": "big_hitter",
+      "ability_name": "Big Hitter",
+      "ability_text": "You may hit your driver and wood any distance, but you must add 1 SCATTER die for each space targeted beyond your RANGE.",
+      "clubs": {
+        "driver": {
+          "range": 32,
+          "scatter": {
+            "smooth": 20,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 3,
+            "accuracy": 1,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "wood": {
+          "range": 26,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 7,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "long_iron": {
+          "range": 15,
+          "scatter": {
+            "smooth": 6,
+            "rough": 10,
+            "sand": 14
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            4
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "short_iron": {
+          "range": 14,
+          "scatter": {
+            "smooth": 6,
+            "rough": 9,
+            "sand": 12
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            3
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "wedge": {
+          "range": 6,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            2
+          ],
+          "tree": 4,
+          "approach": 3,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 2
+          }
+        }
+      },
+      "source_sheet": "Master Sheet",
+      "source_row": 83
+    },
+    {
+      "id": "traci",
+      "name": "Traci",
+      "tier": "pawn",
+      "level": 31,
+      "star_total": 31,
+      "ability": "strategist",
+      "ability_name": "Strategist",
+      "ability_text": "You may tee off from any playable surface within 1 space of the tee, treating it as a tee surface.",
+      "clubs": {
+        "driver": {
+          "range": 24,
+          "scatter": {
+            "smooth": 16,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 8,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 1
+          }
+        },
+        "wood": {
+          "range": 18,
+          "scatter": {
+            "smooth": 10,
+            "rough": 15,
+            "sand": 20
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 6,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 15,
+          "scatter": {
+            "smooth": 8,
+            "rough": 12,
+            "sand": 16
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 5,
+          "approach": 6,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 2,
+            "approach": 1
+          }
+        },
+        "short_iron": {
+          "range": 12,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "wedge": {
+          "range": 7,
+          "scatter": {
+            "smooth": 0,
+            "rough": 2,
+            "sand": 4
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            2
+          ],
+          "tree": 4,
+          "approach": 3,
+          "stars": {
+            "power": 2,
+            "accuracy": 3,
+            "shaping": 1,
+            "approach": 2
+          }
+        }
+      },
+      "source_sheet": "Master Sheet",
+      "source_row": 82
+    },
+    {
+      "id": "zac",
+      "name": "Zac",
+      "tier": "pawn",
+      "level": 28,
+      "star_total": 28,
+      "ability": "unconventional_stance",
+      "ability_name": "Unconventional Stance",
+      "ability_text": "You may increase a HOOK by up to 3 spaces, but you must add 1 SCATTER die for each additional space.",
+      "clubs": {
+        "driver": {
+          "range": 28,
+          "scatter": {
+            "smooth": 20,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            6
+          ],
+          "tree": 4,
+          "approach": 8,
+          "stars": {
+            "power": 2,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "wood": {
+          "range": 22,
+          "scatter": {
+            "smooth": 10,
+            "rough": 15,
+            "sand": 20
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            6
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 2,
+            "accuracy": 1,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 15,
+          "scatter": {
+            "smooth": 6,
+            "rough": 10,
+            "sand": 14
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            4
+          ],
+          "tree": 6,
+          "approach": 5,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 1,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 14,
+          "scatter": {
+            "smooth": 6,
+            "rough": 9,
+            "sand": 12
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            3
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "wedge": {
+          "range": 6,
+          "scatter": {
+            "smooth": 2,
+            "rough": 4,
+            "sand": 6
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            2
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 1,
+            "approach": 1
+          }
+        }
+      },
+      "source_sheet": "Master Sheet",
+      "source_row": 81
+    },
+    {
+      "id": "jay",
+      "name": "Jay",
+      "tier": "pawn",
+      "level": 25,
+      "star_total": 25,
+      "ability": "deadeye",
+      "ability_name": "Deadeye",
+      "ability_text": "Once per shot after rolling 3 or more APPROACH dice, you may reroll any number of APPROACH dice.",
+      "clubs": {
+        "driver": {
+          "range": 24,
+          "scatter": {
+            "smooth": 20,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "wood": {
+          "range": 18,
+          "scatter": {
+            "smooth": 10,
+            "rough": 15,
+            "sand": 20
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 7,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "long_iron": {
+          "range": 15,
+          "scatter": {
+            "smooth": 6,
+            "rough": 10,
+            "sand": 14
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            4
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "short_iron": {
+          "range": 12,
+          "scatter": {
+            "smooth": 6,
+            "rough": 9,
+            "sand": 12
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 2,
+            "approach": 1
+          }
+        },
+        "wedge": {
+          "range": 6,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 3,
+          "approach": 4,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 2,
+            "approach": 1
+          }
+        }
+      },
+      "source_sheet": "Master Sheet",
+      "source_row": 79
+    },
+    {
+      "id": "phil",
+      "name": "Phil",
+      "tier": "bronze",
+      "level": 37,
+      "star_total": 37,
+      "ability": "scrambler",
+      "ability_name": "Scrambler",
+      "ability_text": "Roll any number of fewer TREE dice. For each die avoided, roll 3 additional SCATTER dice. A triggered TREE roll still uses at least 1 TREE die.",
+      "clubs": {
+        "driver": {
+          "range": 32,
+          "scatter": {
+            "smooth": 16,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 6,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 3
+          }
+        },
+        "wood": {
+          "range": 22,
+          "scatter": {
+            "smooth": 10,
+            "rough": 15,
+            "sand": 20
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 7,
+          "stars": {
+            "power": 2,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "long_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 6,
+            "rough": 10,
+            "sand": 14
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 14,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 3,
+            "shaping": 2,
+            "approach": 1
+          }
+        },
+        "wedge": {
+          "range": 8,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            2
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 3,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 20
+    },
+    {
+      "id": "paulina",
+      "name": "Paulina",
+      "tier": "bronze",
+      "level": 39,
+      "star_total": 39,
+      "ability": "unconventional_stance",
+      "ability_name": "Unconventional Stance",
+      "ability_text": "You may increase a HOOK by up to 3 spaces, but you must add 1 SCATTER die for each additional space.",
+      "clubs": {
+        "driver": {
+          "range": 28,
+          "scatter": {
+            "smooth": 16,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "wood": {
+          "range": 22,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            6
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 6,
+            "rough": 10,
+            "sand": 14
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 14,
+          "scatter": {
+            "smooth": 6,
+            "rough": 9,
+            "sand": 12
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 2,
+            "accuracy": 1,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "wedge": {
+          "range": 7,
+          "scatter": {
+            "smooth": 2,
+            "rough": 4,
+            "sand": 6
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 23
+    },
+    {
+      "id": "aaron",
+      "name": "Aaron",
+      "tier": "bronze",
+      "level": 40,
+      "star_total": 40,
+      "ability": "deadeye",
+      "ability_name": "Deadeye",
+      "ability_text": "Once per shot after rolling 3 or more APPROACH dice, you may reroll any number of APPROACH dice.",
+      "clubs": {
+        "driver": {
+          "range": 24,
+          "scatter": {
+            "smooth": 16,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 8,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 3,
+            "approach": 1
+          }
+        },
+        "wood": {
+          "range": 18,
+          "scatter": {
+            "smooth": 10,
+            "rough": 15,
+            "sand": 20
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 6,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 21,
+          "scatter": {
+            "smooth": 4,
+            "rough": 8,
+            "sand": 12
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            4
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            3
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "wedge": {
+          "range": 6,
+          "scatter": {
+            "smooth": 0,
+            "rough": 2,
+            "sand": 4
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 1,
+          "stars": {
+            "power": 1,
+            "accuracy": 3,
+            "shaping": 4,
+            "approach": 4
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 21
+    },
+    {
+      "id": "chris",
+      "name": "Chris",
+      "tier": "bronze",
+      "level": 32,
+      "star_total": 32,
+      "ability": "strategist",
+      "ability_name": "Strategist",
+      "ability_text": "You may tee off from any playable surface within 1 space of the tee, treating it as a tee surface.",
+      "clubs": {
+        "driver": {
+          "range": 24,
+          "scatter": {
+            "smooth": 20,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            5,
+            7
+          ],
+          "tree": 4,
+          "approach": 8,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 4,
+            "approach": 1
+          }
+        },
+        "wood": {
+          "range": 18,
+          "scatter": {
+            "smooth": 10,
+            "rough": 15,
+            "sand": 20
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            4,
+            6
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 4,
+            "approach": 1
+          }
+        },
+        "long_iron": {
+          "range": 15,
+          "scatter": {
+            "smooth": 8,
+            "rough": 12,
+            "sand": 16
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            4
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "short_iron": {
+          "range": 12,
+          "scatter": {
+            "smooth": 6,
+            "rough": 9,
+            "sand": 12
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            2,
+            4
+          ],
+          "tree": 2,
+          "approach": 5,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 4,
+            "approach": 1
+          }
+        },
+        "wedge": {
+          "range": 6,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 4,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 4,
+            "approach": 1
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 24
+    },
+    {
+      "id": "cindi",
+      "name": "Cindi",
+      "tier": "bronze",
+      "level": 35,
+      "star_total": 35,
+      "ability": "closer",
+      "ability_name": "Closer",
+      "ability_text": "Add 3 to each 3-Putt roll.",
+      "clubs": {
+        "driver": {
+          "range": 28,
+          "scatter": {
+            "smooth": 12,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            6
+          ],
+          "tree": 4,
+          "approach": 8,
+          "stars": {
+            "power": 2,
+            "accuracy": 3,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "wood": {
+          "range": 22,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 7,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "long_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 6,
+            "rough": 10,
+            "sand": 14
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 14,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 1
+          }
+        },
+        "wedge": {
+          "range": 6,
+          "scatter": {
+            "smooth": 2,
+            "rough": 4,
+            "sand": 6
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 22
+    },
+    {
+      "id": "peter",
+      "name": "Peter",
+      "tier": "bronze",
+      "level": 41,
+      "star_total": 41,
+      "ability": "big_hitter",
+      "ability_name": "Big Hitter",
+      "ability_text": "You may hit your driver and wood any distance, but you must add 1 SCATTER die for each space targeted beyond your RANGE.",
+      "clubs": {
+        "driver": {
+          "range": 24,
+          "scatter": {
+            "smooth": 20,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "wood": {
+          "range": 22,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            6
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 15,
+          "scatter": {
+            "smooth": 8,
+            "rough": 12,
+            "sand": 16
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            4
+          ],
+          "tree": 6,
+          "approach": 5,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 14,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 3,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 3
+          }
+        },
+        "wedge": {
+          "range": 8,
+          "scatter": {
+            "smooth": 0,
+            "rough": 2,
+            "sand": 4
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 2,
+          "approach": 1,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 4
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 25
+    },
+    {
+      "id": "colton",
+      "name": "Colton",
+      "tier": "silver",
+      "level": 52,
+      "star_total": 52,
+      "ability": "unconventional_stance",
+      "ability_name": "Unconventional Stance",
+      "ability_text": "You may increase a HOOK by up to 3 spaces, but you must add 1 SCATTER die for each additional space.",
+      "clubs": {
+        "driver": {
+          "range": 32,
+          "scatter": {
+            "smooth": 12,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 6,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 2,
+            "approach": 3
+          }
+        },
+        "wood": {
+          "range": 26,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            6
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 4,
+            "rough": 8,
+            "sand": 12
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 3,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "wedge": {
+          "range": 7,
+          "scatter": {
+            "smooth": 0,
+            "rough": 0,
+            "sand": 2
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 1,
+          "stars": {
+            "power": 2,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 14
+    },
+    {
+      "id": "jess",
+      "name": "Jess",
+      "tier": "silver",
+      "level": 44,
+      "star_total": 44,
+      "ability": "scrambler",
+      "ability_name": "Scrambler",
+      "ability_text": "Roll any number of fewer TREE dice. For each die avoided, roll 3 additional SCATTER dice. A triggered TREE roll still uses at least 1 TREE die.",
+      "clubs": {
+        "driver": {
+          "range": 32,
+          "scatter": {
+            "smooth": 16,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "wood": {
+          "range": 26,
+          "scatter": {
+            "smooth": 10,
+            "rough": 15,
+            "sand": 20
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            6
+          ],
+          "tree": 6,
+          "approach": 5,
+          "stars": {
+            "power": 3,
+            "accuracy": 1,
+            "shaping": 2,
+            "approach": 3
+          }
+        },
+        "long_iron": {
+          "range": 15,
+          "scatter": {
+            "smooth": 6,
+            "rough": 10,
+            "sand": 14
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 1,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "wedge": {
+          "range": 7,
+          "scatter": {
+            "smooth": 2,
+            "rough": 4,
+            "sand": 6
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 3,
+          "approach": 1,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 4
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 17
+    },
+    {
+      "id": "sara",
+      "name": "Sara",
+      "tier": "silver",
+      "level": 47,
+      "star_total": 47,
+      "ability": "big_hitter",
+      "ability_name": "Big Hitter",
+      "ability_text": "You may hit your driver and wood any distance, but you must add 1 SCATTER die for each space targeted beyond your RANGE.",
+      "clubs": {
+        "driver": {
+          "range": 32,
+          "scatter": {
+            "smooth": 16,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 3,
+            "approach": 2
+          }
+        },
+        "wood": {
+          "range": 26,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 6,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 1,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 21,
+          "scatter": {
+            "smooth": 6,
+            "rough": 10,
+            "sand": 14
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            3,
+            5
+          ],
+          "tree": 3,
+          "approach": 5,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 4,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 14,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 3,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 3
+          }
+        },
+        "wedge": {
+          "range": 7,
+          "scatter": {
+            "smooth": 2,
+            "rough": 4,
+            "sand": 6
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 3,
+          "approach": 2,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 3
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 15
+    },
+    {
+      "id": "megan",
+      "name": "Megan",
+      "tier": "silver",
+      "level": 50,
+      "star_total": 50,
+      "ability": "strategist",
+      "ability_name": "Strategist",
+      "ability_text": "You may tee off from any playable surface within 1 space of the tee, treating it as a tee surface.",
+      "clubs": {
+        "driver": {
+          "range": 32,
+          "scatter": {
+            "smooth": 12,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 2
+          }
+        },
+        "wood": {
+          "range": 22,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            5,
+            6
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 3,
+            "approach": 3
+          }
+        },
+        "long_iron": {
+          "range": 21,
+          "scatter": {
+            "smooth": 6,
+            "rough": 10,
+            "sand": 14
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 4,
+          "approach": 6,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 3,
+            "approach": 1
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 3
+          }
+        },
+        "wedge": {
+          "range": 7,
+          "scatter": {
+            "smooth": 2,
+            "rough": 4,
+            "sand": 6
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 18
+    },
+    {
+      "id": "ed",
+      "name": "Ed",
+      "tier": "silver",
+      "level": 46,
+      "star_total": 46,
+      "ability": "deadeye",
+      "ability_name": "Deadeye",
+      "ability_text": "Once per shot after rolling 3 or more APPROACH dice, you may reroll any number of APPROACH dice.",
+      "clubs": {
+        "driver": {
+          "range": 24,
+          "scatter": {
+            "smooth": 20,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            6
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 2
+          }
+        },
+        "wood": {
+          "range": 18,
+          "scatter": {
+            "smooth": 10,
+            "rough": 15,
+            "sand": 20
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 6,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 15,
+          "scatter": {
+            "smooth": 8,
+            "rough": 12,
+            "sand": 16
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            4
+          ],
+          "tree": 6,
+          "approach": 3,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 4
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 3,
+          "approach": 2,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 4
+          }
+        },
+        "wedge": {
+          "range": 9,
+          "scatter": {
+            "smooth": 0,
+            "rough": 0,
+            "sand": 2
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 1,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 16
+    },
+    {
+      "id": "diane",
+      "name": "Diane",
+      "tier": "silver",
+      "level": 48,
+      "star_total": 48,
+      "ability": "closer",
+      "ability_name": "Closer",
+      "ability_text": "Add 3 to each 3-Putt roll.",
+      "clubs": {
+        "driver": {
+          "range": 24,
+          "scatter": {
+            "smooth": 20,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            6
+          ],
+          "tree": 4,
+          "approach": 8,
+          "stars": {
+            "power": 1,
+            "accuracy": 1,
+            "shaping": 1,
+            "approach": 1
+          }
+        },
+        "wood": {
+          "range": 22,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            6
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 2,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 21,
+          "scatter": {
+            "smooth": 4,
+            "rough": 8,
+            "sand": 12
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 3
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 3
+          }
+        },
+        "wedge": {
+          "range": 8,
+          "scatter": {
+            "smooth": 0,
+            "rough": 2,
+            "sand": 4
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 2,
+          "approach": 2,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 3
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 19
+    },
+    {
+      "id": "jackson",
+      "name": "Jackson",
+      "tier": "gold",
+      "level": 60,
+      "star_total": 60,
+      "ability": "deadeye",
+      "ability_name": "Deadeye",
+      "ability_text": "Once per shot after rolling 3 or more APPROACH dice, you may reroll any number of APPROACH dice.",
+      "clubs": {
+        "driver": {
+          "range": 28,
+          "scatter": {
+            "smooth": 12,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            6
+          ],
+          "slice": [
+            6,
+            6
+          ],
+          "tree": 4,
+          "approach": 6,
+          "stars": {
+            "power": 2,
+            "accuracy": 3,
+            "shaping": 1,
+            "approach": 3
+          }
+        },
+        "wood": {
+          "range": 22,
+          "scatter": {
+            "smooth": 6,
+            "rough": 11,
+            "sand": 16
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            6
+          ],
+          "tree": 6,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 3,
+            "shaping": 2,
+            "approach": 3
+          }
+        },
+        "long_iron": {
+          "range": 24,
+          "scatter": {
+            "smooth": 4,
+            "rough": 8,
+            "sand": 12
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 5,
+          "approach": 4,
+          "stars": {
+            "power": 4,
+            "accuracy": 3,
+            "shaping": 2,
+            "approach": 3
+          }
+        },
+        "short_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 2,
+          "stars": {
+            "power": 4,
+            "accuracy": 3,
+            "shaping": 2,
+            "approach": 4
+          }
+        },
+        "wedge": {
+          "range": 9,
+          "scatter": {
+            "smooth": 0,
+            "rough": 0,
+            "sand": 2
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 1,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 10
+    },
+    {
+      "id": "pendry",
+      "name": "Pendry",
+      "tier": "gold",
+      "level": 57,
+      "star_total": 57,
+      "ability": "unconventional_stance",
+      "ability_name": "Unconventional Stance",
+      "ability_text": "You may increase a HOOK by up to 3 spaces, but you must add 1 SCATTER die for each additional space.",
+      "clubs": {
+        "driver": {
+          "range": 36,
+          "scatter": {
+            "smooth": 16,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            5,
+            7
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 4,
+            "accuracy": 2,
+            "shaping": 4,
+            "approach": 2
+          }
+        },
+        "wood": {
+          "range": 30,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            4,
+            6
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 4,
+            "accuracy": 2,
+            "shaping": 4,
+            "approach": 1
+          }
+        },
+        "long_iron": {
+          "range": 24,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 10
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            3,
+            5
+          ],
+          "tree": 3,
+          "approach": 6,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 1
+          }
+        },
+        "short_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            2,
+            4
+          ],
+          "tree": 2,
+          "approach": 4,
+          "stars": {
+            "power": 4,
+            "accuracy": 2,
+            "shaping": 4,
+            "approach": 2
+          }
+        },
+        "wedge": {
+          "range": 9,
+          "scatter": {
+            "smooth": 2,
+            "rough": 4,
+            "sand": 6
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 3,
+          "approach": 4,
+          "stars": {
+            "power": 4,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 1
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 13
+    },
+    {
+      "id": "lewis",
+      "name": "Lewis",
+      "tier": "gold",
+      "level": 58,
+      "star_total": 58,
+      "ability": "strategist",
+      "ability_name": "Strategist",
+      "ability_text": "You may tee off from any playable surface within 1 space of the tee, treating it as a tee surface.",
+      "clubs": {
+        "driver": {
+          "range": 32,
+          "scatter": {
+            "smooth": 8,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 6,
+          "stars": {
+            "power": 3,
+            "accuracy": 4,
+            "shaping": 3,
+            "approach": 3
+          }
+        },
+        "wood": {
+          "range": 18,
+          "scatter": {
+            "smooth": 4,
+            "rough": 9,
+            "sand": 14
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            5
+          ],
+          "tree": 7,
+          "approach": 5,
+          "stars": {
+            "power": 1,
+            "accuracy": 4,
+            "shaping": 1,
+            "approach": 3
+          }
+        },
+        "long_iron": {
+          "range": 21,
+          "scatter": {
+            "smooth": 4,
+            "rough": 8,
+            "sand": 12
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            3,
+            5
+          ],
+          "tree": 3,
+          "approach": 5,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 4,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            2,
+            4
+          ],
+          "tree": 2,
+          "approach": 4,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 4,
+            "approach": 2
+          }
+        },
+        "wedge": {
+          "range": 9,
+          "scatter": {
+            "smooth": 2,
+            "rough": 4,
+            "sand": 6
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 2,
+          "stars": {
+            "power": 4,
+            "accuracy": 2,
+            "shaping": 4,
+            "approach": 3
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 11
+    },
+    {
+      "id": "brett",
+      "name": "Brett",
+      "tier": "gold",
+      "level": 56,
+      "star_total": 56,
+      "ability": "big_hitter",
+      "ability_name": "Big Hitter",
+      "ability_text": "You may hit your driver and wood any distance, but you must add 1 SCATTER die for each space targeted beyond your RANGE.",
+      "clubs": {
+        "driver": {
+          "range": 36,
+          "scatter": {
+            "smooth": 8,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            5,
+            7
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "wood": {
+          "range": 26,
+          "scatter": {
+            "smooth": 8,
+            "rough": 13,
+            "sand": 18
+          },
+          "hook": [
+            5,
+            5
+          ],
+          "slice": [
+            5,
+            6
+          ],
+          "tree": 6,
+          "approach": 6,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 24,
+          "scatter": {
+            "smooth": 4,
+            "rough": 8,
+            "sand": 12
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 4,
+            "accuracy": 3,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 4,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 3,
+            "accuracy": 2,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "wedge": {
+          "range": 8,
+          "scatter": {
+            "smooth": 0,
+            "rough": 2,
+            "sand": 4
+          },
+          "hook": [
+            2,
+            2
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 3,
+          "approach": 2,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 2,
+            "approach": 3
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 8
+    },
+    {
+      "id": "dave",
+      "name": "Dave",
+      "tier": "gold",
+      "level": 66,
+      "star_total": 66,
+      "ability": "scrambler",
+      "ability_name": "Scrambler",
+      "ability_text": "Roll any number of fewer TREE dice. For each die avoided, roll 3 additional SCATTER dice. A triggered TREE roll still uses at least 1 TREE die.",
+      "clubs": {
+        "driver": {
+          "range": 36,
+          "scatter": {
+            "smooth": 12,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            5,
+            7
+          ],
+          "tree": 4,
+          "approach": 6,
+          "stars": {
+            "power": 4,
+            "accuracy": 3,
+            "shaping": 4,
+            "approach": 3
+          }
+        },
+        "wood": {
+          "range": 26,
+          "scatter": {
+            "smooth": 4,
+            "rough": 9,
+            "sand": 14
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            4,
+            6
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 3,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 3
+          }
+        },
+        "long_iron": {
+          "range": 24,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 10
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            3,
+            5
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            3
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 4,
+          "approach": 3,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 2,
+            "approach": 3
+          }
+        },
+        "wedge": {
+          "range": 8,
+          "scatter": {
+            "smooth": 0,
+            "rough": 2,
+            "sand": 4
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 2,
+          "approach": 3,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 2
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 12
+    },
+    {
+      "id": "paul",
+      "name": "Paul",
+      "tier": "gold",
+      "level": 63,
+      "star_total": 63,
+      "ability": "closer",
+      "ability_name": "Closer",
+      "ability_text": "Add 3 to each 3-Putt roll.",
+      "clubs": {
+        "driver": {
+          "range": 28,
+          "scatter": {
+            "smooth": 8,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            5,
+            7
+          ],
+          "tree": 4,
+          "approach": 7,
+          "stars": {
+            "power": 2,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 2
+          }
+        },
+        "wood": {
+          "range": 26,
+          "scatter": {
+            "smooth": 4,
+            "rough": 9,
+            "sand": 14
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            4,
+            6
+          ],
+          "tree": 4,
+          "approach": 6,
+          "stars": {
+            "power": 3,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 2
+          }
+        },
+        "long_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 10
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            3,
+            5
+          ],
+          "tree": 3,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 14,
+          "scatter": {
+            "smooth": 2,
+            "rough": 3,
+            "sand": 4
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            2,
+            4
+          ],
+          "tree": 2,
+          "approach": 4,
+          "stars": {
+            "power": 2,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 2
+          }
+        },
+        "wedge": {
+          "range": 9,
+          "scatter": {
+            "smooth": 0,
+            "rough": 0,
+            "sand": 2
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 3,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 2
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 9
+    },
+    {
+      "id": "alex",
+      "name": "Alex",
+      "tier": "emerald",
+      "level": 75,
+      "star_total": 75,
+      "ability": "big_hitter",
+      "ability_name": "Big Hitter",
+      "ability_text": "You may hit your driver and wood any distance, but you must add 1 SCATTER die for each space targeted beyond your RANGE.",
+      "clubs": {
+        "driver": {
+          "range": 36,
+          "scatter": {
+            "smooth": 12,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            5,
+            7
+          ],
+          "tree": 4,
+          "approach": 6,
+          "stars": {
+            "power": 4,
+            "accuracy": 3,
+            "shaping": 4,
+            "approach": 3
+          }
+        },
+        "wood": {
+          "range": 30,
+          "scatter": {
+            "smooth": 4,
+            "rough": 9,
+            "sand": 14
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            4,
+            6
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 3
+          }
+        },
+        "long_iron": {
+          "range": 24,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 10
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            3,
+            5
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "short_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 2,
+            "rough": 3,
+            "sand": 4
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 3,
+          "approach": 2,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 3,
+            "approach": 4
+          }
+        },
+        "wedge": {
+          "range": 9,
+          "scatter": {
+            "smooth": 0,
+            "rough": 0,
+            "sand": 2
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 2,
+          "approach": 1,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 3,
+            "approach": 4
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 2
+    },
+    {
+      "id": "smit",
+      "name": "Smit",
+      "tier": "emerald",
+      "level": 73,
+      "star_total": 73,
+      "ability": "scrambler",
+      "ability_name": "Scrambler",
+      "ability_text": "Roll any number of fewer TREE dice. For each die avoided, roll 3 additional SCATTER dice. A triggered TREE roll still uses at least 1 TREE die.",
+      "clubs": {
+        "driver": {
+          "range": 36,
+          "scatter": {
+            "smooth": 12,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            5,
+            7
+          ],
+          "tree": 4,
+          "approach": 6,
+          "stars": {
+            "power": 4,
+            "accuracy": 3,
+            "shaping": 4,
+            "approach": 3
+          }
+        },
+        "wood": {
+          "range": 30,
+          "scatter": {
+            "smooth": 4,
+            "rough": 9,
+            "sand": 14
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            4,
+            6
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 3
+          }
+        },
+        "long_iron": {
+          "range": 24,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 10
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            3,
+            5
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 2,
+            "rough": 3,
+            "sand": 4
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            3,
+            4
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 3,
+            "accuracy": 4,
+            "shaping": 3,
+            "approach": 3
+          }
+        },
+        "wedge": {
+          "range": 9,
+          "scatter": {
+            "smooth": 0,
+            "rough": 0,
+            "sand": 2
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 2,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 3
+          }
+        }
+      },
+      "source_sheet": "Master Sheet",
+      "source_row": 31
+    },
+    {
+      "id": "simone",
+      "name": "Simone",
+      "tier": "emerald",
+      "level": 80,
+      "star_total": 80,
+      "ability": "closer",
+      "ability_name": "Closer",
+      "ability_text": "Add 3 to each 3-Putt roll.",
+      "clubs": {
+        "driver": {
+          "range": 36,
+          "scatter": {
+            "smooth": 8,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            5,
+            7
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "wood": {
+          "range": 30,
+          "scatter": {
+            "smooth": 4,
+            "rough": 9,
+            "sand": 14
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            4,
+            6
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "long_iron": {
+          "range": 24,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 10
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            3,
+            5
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "short_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 2,
+            "rough": 3,
+            "sand": 4
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            2,
+            4
+          ],
+          "tree": 2,
+          "approach": 2,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "wedge": {
+          "range": 9,
+          "scatter": {
+            "smooth": 0,
+            "rough": 0,
+            "sand": 2
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 1,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 5
+    },
+    {
+      "id": "lindsey",
+      "name": "Lindsey",
+      "tier": "emerald",
+      "level": 70,
+      "star_total": 70,
+      "ability": "deadeye",
+      "ability_name": "Deadeye",
+      "ability_text": "Once per shot after rolling 3 or more APPROACH dice, you may reroll any number of APPROACH dice.",
+      "clubs": {
+        "driver": {
+          "range": 28,
+          "scatter": {
+            "smooth": 12,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 2,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 4
+          }
+        },
+        "wood": {
+          "range": 26,
+          "scatter": {
+            "smooth": 4,
+            "rough": 9,
+            "sand": 14
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            4,
+            6
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 3,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "long_iron": {
+          "range": 24,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 10
+          },
+          "hook": [
+            4,
+            4
+          ],
+          "slice": [
+            4,
+            5
+          ],
+          "tree": 5,
+          "approach": 5,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 2,
+            "approach": 2
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 2,
+            "rough": 3,
+            "sand": 4
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            2,
+            4
+          ],
+          "tree": 2,
+          "approach": 2,
+          "stars": {
+            "power": 3,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "wedge": {
+          "range": 9,
+          "scatter": {
+            "smooth": 0,
+            "rough": 0,
+            "sand": 2
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 1,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 7
+    },
+    {
+      "id": "patty",
+      "name": "Patty",
+      "tier": "emerald",
+      "level": 76,
+      "star_total": 76,
+      "ability": "unconventional_stance",
+      "ability_name": "Unconventional Stance",
+      "ability_text": "You may increase a HOOK by up to 3 spaces, but you must add 1 SCATTER die for each additional space.",
+      "clubs": {
+        "driver": {
+          "range": 32,
+          "scatter": {
+            "smooth": 12,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            6,
+            7
+          ],
+          "tree": 4,
+          "approach": 6,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 3
+          }
+        },
+        "wood": {
+          "range": 30,
+          "scatter": {
+            "smooth": 4,
+            "rough": 9,
+            "sand": 14
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            4,
+            6
+          ],
+          "tree": 4,
+          "approach": 4,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "long_iron": {
+          "range": 24,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 10
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            3,
+            5
+          ],
+          "tree": 3,
+          "approach": 3,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "short_iron": {
+          "range": 18,
+          "scatter": {
+            "smooth": 2,
+            "rough": 3,
+            "sand": 4
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            2,
+            4
+          ],
+          "tree": 2,
+          "approach": 2,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "wedge": {
+          "range": 9,
+          "scatter": {
+            "smooth": 0,
+            "rough": 0,
+            "sand": 2
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            1,
+            3
+          ],
+          "tree": 1,
+          "approach": 1,
+          "stars": {
+            "power": 4,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 6
+    },
+    {
+      "id": "pat_sr",
+      "name": "Pat Sr.",
+      "tier": "emerald",
+      "level": 68,
+      "star_total": 68,
+      "ability": "strategist",
+      "ability_name": "Strategist",
+      "ability_text": "You may tee off from any playable surface within 1 space of the tee, treating it as a tee surface.",
+      "clubs": {
+        "driver": {
+          "range": 32,
+          "scatter": {
+            "smooth": 8,
+            "rough": null,
+            "sand": null
+          },
+          "hook": [
+            6,
+            7
+          ],
+          "slice": [
+            5,
+            7
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 3,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "wood": {
+          "range": 26,
+          "scatter": {
+            "smooth": 4,
+            "rough": 9,
+            "sand": 14
+          },
+          "hook": [
+            5,
+            6
+          ],
+          "slice": [
+            4,
+            6
+          ],
+          "tree": 4,
+          "approach": 5,
+          "stars": {
+            "power": 3,
+            "accuracy": 4,
+            "shaping": 4,
+            "approach": 3
+          }
+        },
+        "long_iron": {
+          "range": 24,
+          "scatter": {
+            "smooth": 6,
+            "rough": 10,
+            "sand": 14
+          },
+          "hook": [
+            4,
+            5
+          ],
+          "slice": [
+            3,
+            5
+          ],
+          "tree": 3,
+          "approach": 4,
+          "stars": {
+            "power": 4,
+            "accuracy": 2,
+            "shaping": 4,
+            "approach": 3
+          }
+        },
+        "short_iron": {
+          "range": 16,
+          "scatter": {
+            "smooth": 2,
+            "rough": 6,
+            "sand": 8
+          },
+          "hook": [
+            3,
+            4
+          ],
+          "slice": [
+            2,
+            4
+          ],
+          "tree": 2,
+          "approach": 2,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 4,
+            "approach": 4
+          }
+        },
+        "wedge": {
+          "range": 8,
+          "scatter": {
+            "smooth": 0,
+            "rough": 2,
+            "sand": 4
+          },
+          "hook": [
+            2,
+            3
+          ],
+          "slice": [
+            2,
+            3
+          ],
+          "tree": 2,
+          "approach": 2,
+          "stars": {
+            "power": 3,
+            "accuracy": 3,
+            "shaping": 3,
+            "approach": 3
+          }
+        }
+      },
+      "source_sheet": "FIGMA SHEET 1",
+      "source_row": 3
+    }
+  ]
+}

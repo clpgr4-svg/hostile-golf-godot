@@ -1,3 +1,81 @@
-# New repo
+# Hostile Golf
 
-This repo was created by a Cursor cloud agent.
+Godot 4.8 / GDScript / 2D foundation for Hostile Golf, a turn-based grid golf game. The rules engine is separate from the placeholder UI, so hot-seat play for up to 8 golfers can sit on the same match object.
+
+## Run
+
+```bash
+godot --path .
+```
+
+Headless check:
+
+```bash
+godot --headless --path . --quit-after 2
+godot --headless --path . --script res://tests/run_tests.gd
+```
+
+The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, and a full Origin A hole 1 played to completion.
+
+## Play the included hole
+
+1. Choose a golfer.
+2. Pink tee is required at even par. Purple is offered in the menu, and the engine rejects it while the score is par or better.
+3. Start Origin A Hole 1.
+4. Choose a club, hook or slice, and click a target on a straight line from the ball.
+5. The white overlay is the intended path. Swing to roll.
+6. Dice results, weather, fringe and putting choices, and the scorecard are on the right.
+
+## Project structure
+
+- `engine/` — pure rules: dice, grid, shot resolution, putting, match flow, seeded RNG.
+- `data/golfers.json` — 30 active golfers imported from the workbook.
+- `data/holes/origin_a_hole_1.json` — best-effort digitization of Origin A, set up as hole 1.
+- `data/rules_config.json` — rulings and the defaults chosen for open questions.
+- `ui/main.gd` and `scenes/main.tscn` — minimal playable scene.
+- `tools/import_golfers.py` — rebuilds `data/golfers.json` from `data/source/player_cards.xlsx`.
+- `tools/digitize_origin_a.py` — rebuilds the hole grid from `data/source/origin_a_map.png`.
+- `tests/run_tests.gd` — headless test runner.
+
+Re-import:
+
+```bash
+python3 tools/import_golfers.py
+python3 tools/digitize_origin_a.py
+```
+
+## Rules sources
+
+Official rules v0.2.3 and the player-card workbook take precedence. Phil's rulings used here:
+
+1. A failed tree shot uses the page 4 rule: roll scatter and adjust from the tree space that triggered the roll.
+2. ACTIVE PLAYERS and FIGMA SHEET 1 override the Master Sheet.
+3. A diagonal step counts as 1 space. Clipping a tree's corner does not trigger a tree roll.
+4. Up to 8 players, no stroke limit, and ties are shared.
+
+Workbook import notes:
+
+- The roster, tiers, and abilities come from ACTIVE PLAYERS.
+- Club stats come from FIGMA SHEET 1 when that golfer is on the sheet.
+- Smit and the six pawn golfers are not on FIGMA SHEET 1, so their club stats come from the Master Sheet. Pawn stats use Master Sheet rows 78-83.
+- Printed 0 dice counts stay in the JSON. Any triggered roll uses at least 1 die.
+- Strategist uses the FIGMA / Phil text: tee from a playable surface within 1 space of the tee.
+
+## Assumptions and open questions
+
+These defaults live in `data/rules_config.json`.
+
+- A ball that leaves the map is out of bounds: 1 penalty stroke and a reshoot from the original space.
+- The aim point after hook or slice must stay on the map.
+- Targeting a hazard is legal. Only the landing space is resolved.
+- Fringe adjacency includes diagonal neighbors. Only fairway or rough beside the current hole's green may declare a 3-putt.
+- Another hole's green is a smooth lie. The hole marker is visual only.
+- Rock bounce loops stop after 12 bounces. The ball then continues 3 spaces at a time in the original shot direction until it leaves the rock or goes out of bounds.
+- Weather defaults to a shuffled 8-card deck: 4 calm cards and 1 of each wind. Set `weather_mode` to `independent` for a 50% calm / 12.5% per wind draw.
+- Turn order is seat order, left to right. Putting uses the same order, one putt at a time.
+- Rough and sand range penalties are club constants taken from Colton's printed card, because the workbook has no range-penalty columns: wood -8/-16, long iron -6/-12, short iron -4/-8, wedge -2/-4. Driver is tee only.
+- The Origin A PDF shows two tee marker colors, bright magenta and dark purple, rather than a clearly pink marker. Bright magenta is exported as the pink tee. Please confirm which marker is pink.
+- A round starts at even par, so the first tee shot must use the pink tee.
+- Origin A hole 1 is a best-effort digitization of the rules-PDF map. Mixed cells use the most prominent surface. Small features can be off by a cell. The hole is playable, and the grid is meant to be corrected against the printed board.
+- This first scene is solo. `HgMatchState` already stores multiple seats, field and putting phases, and shared-tie scoring so hot-seat play can be added next.
+- Multi-hole score carryover is not in the scene yet. Tee color currently uses the starting even-par score.

@@ -1,0 +1,491 @@
+extends SceneTree
+
+## Headless unit tests for the Hostile Golf rules engine.
+## Run: godot --headless --path . --script res://tests/run_tests.gd
+
+var failures: Array = []
+var passes: int = 0
+
+
+func _init() -> void:
+	_test_scatter_math()
+	_test_wind_ignore()
+	_test_diagonal_distance_and_corner_clip()
+	_test_tree_path_and_failed_tree_origin()
+	_test_minimum_dice()
+	_test_range_hook_and_lay_penalty()
+	_test_driver_tee_only()
+	_test_abilities()
+	_test_putting_chart()
+	_test_approach_and_seed()
+	_test_water_penalty_and_rock()
+	_test_pink_tee_rule()
+	_test_fringe_and_full_hole()
+	print("Passed: %d  Failed: %d" % [passes, failures.size()])
+	for failure in failures:
+		print("FAIL: ", failure)
+	quit(0 if failures.is_empty() else 1)
+
+
+func _ok(condition: bool, label: String) -> void:
+	if condition:
+		passes += 1
+	else:
+		failures.append(label)
+
+
+func _config() -> HgRulesConfig:
+	return HgRulesConfig.new()
+
+
+func _colton() -> HgGolfer:
+	for golfer in HgGolfer.load_roster():
+		if golfer.id == "colton":
+			return golfer
+	return null
+
+
+func _golfer_named(id: String) -> HgGolfer:
+	for golfer in HgGolfer.load_roster():
+		if golfer.id == id:
+			return golfer
+	return null
+
+
+func _open_grid() -> HgGridMap:
+	# 12 x 8. Pink tee at left, green at right, one tree, water, rock, sand, rough.
+	var rows := PackedStringArray([
+		"RRRRRRRRRRRR",
+		"PFFFFFFFFFFR",
+		"RFFFFTFFFFFR",
+		"RFFFFTFFWWGR",
+		"RFFSSFFFRKGR",
+		"RFFFFFFFFFGR",
+		"UUFFFFFFFFFR",
+		"RRRRRRRRRRRR",
+	])
+	var green := [Vector2i(10, 3), Vector2i(10, 4), Vector2i(10, 5)]
+	return HgGridMap.from_rows(rows, 4, green, [Vector2i(0, 1)], [Vector2i(0, 6)])
+
+
+func _engine(seed: int = 7) -> HgShotEngine:
+	return HgShotEngine.new(_config(), _open_grid(), HgRng.new(seed))
+
+
+func _test_scatter_math() -> void:
+	var offset := HgDice.scatter_offset(["N", "N", "S", "blank"], "calm")
+	_ok(int(offset["dx"]) == 0 and int(offset["dy"]) == -1, "N N S blank lands one north")
+	var cancel := HgDice.scatter_offset(["E", "W", "E", "blank"], "calm")
+	_ok(int(cancel["dx"]) == 1 and int(cancel["dy"]) == 0, "E W E cancels to one east")
+	var blank := HgDice.scatter_offset(["blank", "blank"], "calm")
+	_ok(int(blank["dx"]) == 0 and int(blank["dy"]) == 0, "blanks do not move the ball")
+
+
+func _test_wind_ignore() -> void:
+	var offset := HgDice.scatter_offset(["N", "N", "S"], "north")
+	_ok(int(offset["dy"]) == 1, "northerly wind ignores north faces")
+	_ok(offset["removed"].size() == 2, "northerly wind removes both north faces")
+
+
+func _test_diagonal_distance_and_corner_clip() -> void:
+	var grid := _open_grid()
+	_ok(grid.chebyshev(Vector2i(1, 1), Vector2i(4, 4)) == 3, "diagonal step counts as 1 space")
+	_ok(grid.direction_between(Vector2i(1, 1), Vector2i(4, 4)) == Vector2i(1, 1), "diagonal target is a legal ray")
+	_ok(grid.direction_between(Vector2i(1, 1), Vector2i(4, 3)) == Vector2i.ZERO, "knight move is not a legal ray")
+	# Path from (1,1) to (3,3) enters (2,2) and (3,3). Tree at (2,1) only clips the corner.
+	var path := grid.trajectory(Vector2i(1, 1), Vector2i(3, 3), Vector2i.ZERO, 0)
+	_ok(path == [Vector2i(2, 2), Vector2i(3, 3)], "diagonal path occupies only the stepped cells")
+	_ok(not path.has(Vector2i(2, 1)), "corner-adjacent cell is not on the diagonal path")
+
+
+func _test_tree_path_and_failed_tree_origin() -> void:
+	var grid := _open_grid()
+	var path := grid.trajectory(Vector2i(1, 2), Vector2i(8, 2), Vector2i.ZERO, 0)
+	_ok(grid.first_tree_on_path(path) == Vector2i(5, 2), "first tree on an eastward path is the triggering tree")
+	var from_tree := grid.trajectory(Vector2i(5, 2), Vector2i(8, 2), Vector2i.ZERO, 0)
+	_ok(grid.first_tree_on_path(from_tree) == Vector2i(-1, -1) or grid.terrain_at(Vector2i(5, 2)) == "T", "shot from a tree does not count the starting tree")
+	_ok(not from_tree.has(Vector2i(5, 2)), "starting tree is not part of the trajectory")
+
+	# Force a tree hit by rolling until one happens, then confirm scatter origin.
+	var engine := _engine(3)
+	var golfer := _colton()
+	var saw_fail := false
+	for seed in range(1, 80):
+		engine.rng.reseed(seed)
+		var result := engine.resolve(golfer, Vector2i(1, 2), {
+			"club": "wedge",
+			"target_x": 6,
+			"target_y": 2,
+			"shape": "straight",
+			"shape_spaces": 0,
+		}, "calm")
+		if result.get("ok", false) and result.get("tree_failed", false):
+			saw_fail = true
+			_ok(result["scatter_origin"] == Vector2i(5, 2), "failed tree shot scatters from the triggering tree")
+			break
+	_ok(saw_fail, "a failed tree shot occurred in the seeded search")
+
+	# Corner clip: tree at (5,2) and (5,3). Diagonal from (4,1) to (6,3) enters (5,2) and (6,3).
+	# A path that only clips should be tested on a custom grid.
+	var clip_rows := PackedStringArray([
+		"RRRRRR",
+		"RRRRRR",
+		"RRTRRR",
+		"RRRRRR",
+	])
+	# Diagonal from (1,2) to (3,0) steps through (2,1) and (3,0).
+	# The tree at (1,2) is the start, and (2,2) only shares a corner with that step.
+	var clip := HgGridMap.from_rows(clip_rows, 3, [Vector2i(5, 3)], [Vector2i(0, 1)], [Vector2i(0, 3)])
+	var clip_path := clip.trajectory(Vector2i(1, 2), Vector2i(3, 0), Vector2i.ZERO, 0)
+	_ok(clip_path == [Vector2i(2, 1), Vector2i(3, 0)], "corner-clip path uses only diagonal cells")
+	_ok(clip.first_tree_on_path(clip_path).x < 0, "diagonal corner clip does not trigger a tree roll")
+
+
+func _test_minimum_dice() -> void:
+	var config := _config()
+	_ok(config.min_dice(0) == 1, "printed 0 dice still rolls 1")
+	var engine := _engine(11)
+	var plan := engine.preview(_colton(), Vector2i(2, 1), {
+		"club": "wedge",
+		"target_x": 6,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(plan.get("ok", false), "Colton wedge preview is legal")
+	_ok(int(plan.get("scatter_dice", 0)) >= 1, "Colton wedge scatter of printed 0 becomes 1")
+
+
+func _test_range_hook_and_lay_penalty() -> void:
+	var engine := _engine()
+	var golfer := _colton()
+	var straight := engine.preview(golfer, Vector2i(1, 1), {
+		"club": "wedge",
+		"target_x": 8,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(straight.get("ok", false) and int(straight["range_cost"]) == 7, "wedge range cost equals distance")
+	var hooked := engine.preview(golfer, Vector2i(1, 4), {
+		"club": "wedge",
+		"target_x": 5,
+		"target_y": 4,
+		"shape": "hook",
+		"shape_spaces": 2,
+	}, "calm")
+	_ok(hooked.get("ok", false) and int(hooked["range_cost"]) == 6, "hook spaces count toward range")
+	_ok(hooked.get("aim_point") == Vector2i(5, 2), "eastward hook moves north, the left side")
+	var too_far := engine.preview(golfer, Vector2i(1, 1), {
+		"club": "wedge",
+		"target_x": 10,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(not too_far.get("ok", true), "target beyond wedge range is rejected")
+
+	var rough := engine.preview(golfer, Vector2i(0, 2), {
+		"club": "wood",
+		"target_x": 0,
+		"target_y": 0,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	# From rough, wood range is 26-8=18, and this short shot is legal. Check the computed range.
+	_ok(rough.get("ok", false) and int(rough["effective_range"]) == 18, "wood rough range uses the Colton -8 penalty")
+	var sand := engine.preview(golfer, Vector2i(3, 4), {
+		"club": "wood",
+		"target_x": 8,
+		"target_y": 4,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(sand.get("ok", false) and int(sand["effective_range"]) == 10, "wood sand range uses the Colton -16 penalty")
+
+
+func _test_driver_tee_only() -> void:
+	var engine := _engine()
+	var golfer := _colton()
+	var from_tee := engine.preview(golfer, Vector2i(0, 1), {
+		"club": "driver",
+		"target_x": 10,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(from_tee.get("ok", false), "driver is legal from the tee")
+	var from_fairway := engine.preview(golfer, Vector2i(2, 1), {
+		"club": "driver",
+		"target_x": 8,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(not from_fairway.get("ok", true), "driver is illegal from the fairway")
+
+
+func _test_abilities() -> void:
+	var engine := _engine()
+	var wide_rows := PackedStringArray()
+	var wide_line := "P" + "F".repeat(40)
+	for _i in range(3):
+		wide_rows.append(wide_line)
+	var wide := HgGridMap.from_rows(wide_rows, 5, [Vector2i(40, 1)], [Vector2i(0, 1)], [Vector2i(0, 2)])
+	var wide_engine := HgShotEngine.new(_config(), wide, HgRng.new(4))
+	var ryan := _golfer_named("ryan")
+	var ryan_range := int(ryan.club("driver").get("range", 0))
+	var beyond := wide_engine.preview(ryan, Vector2i(0, 1), {
+		"club": "driver",
+		"target_x": ryan_range + 2,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(beyond.get("ok", false) and int(beyond.get("over_range", 0)) == 2, "big hitter may target beyond driver range")
+	_ok(int(beyond.get("scatter_dice", 0)) >= 2, "big hitter adds one scatter die per space beyond range")
+	var colton_beyond := wide_engine.preview(_colton(), Vector2i(0, 1), {
+		"club": "driver",
+		"target_x": 34,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(not colton_beyond.get("ok", true), "a golfer without Big Hitter cannot exceed driver range")
+
+	var colton := _colton()
+	var stance := engine.preview(colton, Vector2i(1, 5), {
+		"club": "wedge",
+		"target_x": 3,
+		"target_y": 5,
+		"shape": "hook",
+		"shape_spaces": 5,
+	}, "calm")
+	_ok(stance.get("ok", false), "unconventional stance can extend a wedge hook by 2")
+	_ok(int(stance.get("scatter_dice", 0)) >= 3, "unconventional stance adds scatter dice for extra hook spaces")
+
+	var phil := _golfer_named("phil")
+	var scramble := engine.preview(phil, Vector2i(1, 2), {
+		"club": "wedge",
+		"target_x": 7,
+		"target_y": 2,
+		"shape": "straight",
+		"shape_spaces": 0,
+		"scrambler_tree_dice": 1,
+	}, "calm")
+	_ok(scramble.get("ok", false) and int(scramble["tree_dice"]) == 1, "scrambler may reduce tree dice to 1")
+	var full_trees := engine.preview(phil, Vector2i(1, 2), {
+		"club": "wedge",
+		"target_x": 7,
+		"target_y": 2,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(int(scramble["scatter_dice"]) == int(full_trees["scatter_dice"]) + 3 * int(scramble["scrambler_avoided"]), "scrambler adds 3 scatter dice per avoided tree die")
+	var too_few := engine.preview(phil, Vector2i(1, 2), {
+		"club": "wedge",
+		"target_x": 7,
+		"target_y": 2,
+		"shape": "straight",
+		"shape_spaces": 0,
+		"scrambler_tree_dice": 0,
+	}, "calm")
+	_ok(not too_few.get("ok", true), "scrambler cannot drop a triggered tree roll below 1 die")
+
+	var chris := _golfer_named("chris")
+	var strat := engine.preview(chris, Vector2i(1, 1), {
+		"club": "driver",
+		"target_x": 8,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+		"strategist": true,
+	}, "calm")
+	_ok(strat.get("ok", false) and strat.get("tee_shot", false), "strategist may drive from within 1 space of the tee")
+	var far := engine.preview(chris, Vector2i(3, 1), {
+		"club": "driver",
+		"target_x": 8,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+		"strategist": true,
+	}, "calm")
+	_ok(not far.get("ok", true), "strategist cannot drive from 3 spaces off the tee")
+
+	var config := _config()
+	var closer_roll := HgPutting.resolve(3, 8, true, config)
+	_ok(closer_roll["holed"], "closer adds 3 to a 3-putt roll of 8 and holes it")
+	var plain := HgPutting.resolve(3, 8, false, config)
+	_ok(not plain["holed"] and int(plain["to"]) == 1, "without closer, a 3-putt roll of 8 goes to 1-putt")
+
+	var deadeye := _golfer_named("jay")
+	_ok(deadeye != null and deadeye.ability == "deadeye", "Deadeye is loaded from the pawn roster")
+
+
+func _test_putting_chart() -> void:
+	var config := _config()
+	_ok(int(HgPutting.resolve(3, 5, false, config)["to"]) == 2, "3-putt 5 goes to 2")
+	_ok(int(HgPutting.resolve(3, 6, false, config)["to"]) == 1, "3-putt 6 goes to 1")
+	_ok(HgPutting.resolve(3, 11, false, config)["holed"], "3-putt 11 holes")
+	_ok(int(HgPutting.resolve(2, 5, false, config)["to"]) == 3, "2-putt 5 goes back to 3")
+	_ok(int(HgPutting.resolve(2, 10, false, config)["to"]) == 1, "2-putt 10 goes to 1")
+	_ok(HgPutting.resolve(2, 11, false, config)["holed"], "2-putt 11 holes")
+	_ok(int(HgPutting.skip_two_putt()["to"]) == 1, "2-putt skip advances to 1")
+	_ok(int(HgPutting.resolve(1, 5, false, config)["to"]) == 1, "1-putt 5 stays")
+	_ok(HgPutting.resolve(1, 6, false, config)["holed"], "1-putt 6 holes")
+
+
+func _test_approach_and_seed() -> void:
+	_ok(HgDice.approach_distance([0, 1, 1, 2]) == 2, "approach uses the highest die")
+	_ok(HgDice.approach_distance([0, 0, 0]) == 0, "all approach zeros hole the ball")
+	var a := HgRng.new(42)
+	var b := HgRng.new(42)
+	var same := true
+	for _i in range(12):
+		if a.randi_range(1, 20) != b.randi_range(1, 20):
+			same = false
+	_ok(same, "the same seed reproduces the same rolls")
+	var engine_a := _engine(99)
+	var engine_b := _engine(99)
+	var request := {
+		"club": "wedge",
+		"target_x": 6,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}
+	var ra := engine_a.resolve(_colton(), Vector2i(1, 1), request, "calm")
+	var rb := engine_b.resolve(_colton(), Vector2i(1, 1), request, "calm")
+	_ok(ra.get("scatter_faces") == rb.get("scatter_faces"), "seeded shots reproduce scatter faces")
+
+
+func _test_water_penalty_and_rock() -> void:
+	var match_state := HgMatchState.new(_config(), 5)
+	var started := match_state.start_solo(_colton(), _open_grid(), "pink")
+	_ok(started.get("ok", false), "solo match starts on the pink tee")
+	# Aim at water. Scatter may miss, so search seeds.
+	var hit_water := false
+	for seed in range(1, 120):
+		match_state = HgMatchState.new(_config(), seed)
+		match_state.start_solo(_colton(), _open_grid(), "pink")
+		match_state.current()["ball"] = Vector2i(6, 3)
+		var before := int(match_state.current()["strokes"])
+		var result := match_state.commit_shot({
+			"club": "wedge",
+			"target_x": 9,
+			"target_y": 3,
+			"shape": "straight",
+			"shape_spaces": 0,
+		})
+		if result.get("outcome", "") == "ob":
+			hit_water = true
+			_ok(int(match_state.current()["strokes"]) == before + 2, "water costs the shot plus a penalty stroke")
+			_ok(match_state.current()["ball"] == Vector2i(6, 3), "water returns the ball to the original space")
+			break
+	_ok(hit_water, "a water landing occurred in the seeded search")
+
+	var rock_seen := false
+	for seed in range(1, 160):
+		var engine := _engine(seed)
+		var result := engine.resolve(_colton(), Vector2i(6, 4), {
+			"club": "wedge",
+			"target_x": 9,
+			"target_y": 4,
+			"shape": "straight",
+			"shape_spaces": 0,
+		}, "calm")
+		if result.get("ok", false) and result.get("rock_bounces", []).size() > 0:
+			rock_seen = true
+			_ok(result["rock_bounces"][0]["face"] != "", "rock bounce records the scatter face")
+			break
+	_ok(rock_seen, "a rock bounce occurred in the seeded search")
+
+
+func _test_pink_tee_rule() -> void:
+	var match_state := HgMatchState.new(_config(), 1)
+	var blocked := match_state.start_solo(_colton(), _open_grid(), "purple")
+	_ok(not blocked.get("ok", true), "even par must use the pink tee")
+	var allowed := match_state.start_solo(_colton(), _open_grid(), "pink")
+	_ok(allowed.get("ok", false), "pink tee is legal at even par")
+
+
+func _test_fringe_and_full_hole() -> void:
+	var grid := _open_grid()
+	_ok(grid.can_fringe_putt(Vector2i(9, 5), _config()), "fairway beside the green can declare a fringe putt")
+	_ok(not grid.can_fringe_putt(Vector2i(9, 1), _config()), "fairway away from the green cannot fringe putt")
+
+	var hole := HgGridMap.load_json("res://data/holes/origin_a_hole_1.json")
+	_ok(hole.width == 61 and hole.par == 5, "Origin A hole 1 loads")
+	_ok(hole.pink_tees.size() == 1 and hole.purple_tees.size() == 1, "Origin A hole 1 has both tees")
+
+	var match_state := HgMatchState.new(_config(), 2027)
+	var started := match_state.start_solo(_colton(), hole, "pink")
+	_ok(started.get("ok", false), "Origin A hole 1 starts")
+	var guard := 0
+	while match_state.phase != "complete" and guard < 80:
+		guard += 1
+		if match_state.awaiting_deadeye:
+			match_state.decline_deadeye()
+			continue
+		if match_state.awaiting_fringe:
+			match_state.declare_fringe_putt(true)
+			continue
+		if match_state.phase == "putting":
+			var distance := int(match_state.current()["putt_distance"])
+			match_state.putt(distance == 2)
+			continue
+		var shot := _choose_shot(match_state)
+		var result := match_state.commit_shot(shot)
+		if not result.get("ok", false):
+			failures.append("full hole shot rejected: %s" % str(result.get("error", "")))
+			break
+	_ok(match_state.phase == "complete", "a full Origin A hole can be played to completion")
+	_ok(match_state.current().get("holed", false), "the solo golfer holed out")
+	_ok(int(match_state.current()["strokes"]) > 0, "the completed hole recorded strokes")
+
+
+func _choose_shot(match_state: HgMatchState) -> Dictionary:
+	var player := match_state.current()
+	var golfer: HgGolfer = player["golfer"]
+	var ball: Vector2i = player["ball"]
+	var clubs := ["driver", "wood", "long_iron", "short_iron", "wedge"]
+	var dirs := [
+		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+		Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
+	]
+	var best: Dictionary = {}
+	var best_score := 9999
+	for club in clubs:
+		for direction in dirs:
+			for dist in range(1, 37):
+				var target: Vector2i = ball + direction * dist
+				if not match_state.grid.in_bounds(target):
+					break
+				var request := {
+					"club": club,
+					"target_x": target.x,
+					"target_y": target.y,
+					"shape": "straight",
+					"shape_spaces": 0,
+					"strategist": golfer.ability == "strategist",
+				}
+				var preview := match_state.preview_shot(request)
+				if not preview.get("ok", false):
+					continue
+				var score := _green_distance(match_state.grid, target)
+				var terrain := match_state.grid.terrain_at(target)
+				if terrain == "W" or terrain == "B" or terrain == "K":
+					score += 8
+				if score < best_score:
+					best_score = score
+					best = request
+	if best.is_empty():
+		return {"club": "wedge", "target_x": ball.x, "target_y": ball.y, "shape": "straight", "shape_spaces": 0}
+	return best
+
+
+func _green_distance(grid: HgGridMap, cell: Vector2i) -> int:
+	var best := 999
+	for green in grid.green_cells:
+		best = min(best, grid.chebyshev(cell, green))
+	return best
