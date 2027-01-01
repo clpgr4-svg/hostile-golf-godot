@@ -15,6 +15,8 @@ func _init(p_config: HgRulesConfig, p_grid: HgGridMap, p_rng: HgRng) -> void:
 func preview(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: String) -> Dictionary:
 	var plan := _plan(golfer, start, request)
 	plan["weather"] = weather
+	if plan.get("ok", false):
+		plan["landing_odds"] = HgScatterOdds.for_plan(plan, grid, weather)
 	return plan
 
 

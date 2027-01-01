@@ -25,6 +25,9 @@ func _init() -> void:
 	_test_creator_budget_and_validation()
 	_test_creator_save_edit_delete()
 	_test_creator_custom_range_on_rough()
+	_test_scatter_odds_reference_cases()
+	_test_scatter_odds_weather_and_trees()
+	_test_scatter_odds_follow_shot_plan()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -611,3 +614,108 @@ func _test_creator_custom_range_on_rough() -> void:
 		"shape_spaces": 0,
 	}, "calm")
 	_ok(sand_preview.get("ok", false) and int(sand_preview.get("effective_range", 0)) == 2, "custom wood uses the derived sand range")
+
+
+func _near(actual: float, expected: float, tolerance: float) -> bool:
+	return absf(actual - expected) <= tolerance
+
+
+func _test_scatter_odds_reference_cases() -> void:
+	var calm := HgScatterOdds.offset_distribution(8, "calm")
+	_ok(_near(HgScatterOdds.distribution_mass(calm), 1.0, 0.0000001), "8 calm dice odds sum to 1")
+	_ok(_near(HgScatterOdds.chance_within(calm, 1) * 100.0, 41.0, 0.5), "8 calm dice are about 41.0% within 1 square")
+	_ok(_near(HgScatterOdds.chance_exact(calm) * 100.0, 6.0, 0.5), "8 calm dice are about 6% exactly on target")
+	_ok(_near(HgScatterOdds.chance_within(calm, 1), 0.414135, 0.00001), "8 calm dice within-1 probability matches the exact convolution")
+	var wind := HgScatterOdds.offset_distribution(18, "north")
+	var mean := HgScatterOdds.mean_offset(wind)
+	_ok(_near(HgScatterOdds.distribution_mass(wind), 1.0, 0.0000001), "18 wind dice odds sum to 1")
+	_ok(_near(mean.y, 3.0, 0.0001) and _near(mean.x, 0.0, 0.0001), "18 dice with north wind drift 3.0 squares south")
+	_ok(_near(HgScatterOdds.chance_within(wind, 1) * 100.0, 7.0, 0.6), "18 wind dice are about 7% within 1 square")
+	_ok(_near(HgScatterOdds.tree_hit_chance(4), 1.0 - pow(5.0 / 6.0, 4.0), 0.0000001), "tree hit chance is 1 - (5/6)^treeDice")
+
+
+func _test_scatter_odds_weather_and_trees() -> void:
+	var east := HgScatterOdds.mean_offset(HgScatterOdds.offset_distribution(12, "east"))
+	_ok(_near(east.x, -2.0, 0.0001), "east wind drifts the mean landing west")
+	var calm_mean := HgScatterOdds.mean_offset(HgScatterOdds.offset_distribution(12, "calm"))
+	_ok(_near(calm_mean.x, 0.0, 0.0001) and _near(calm_mean.y, 0.0, 0.0001), "calm scatter has no mean drift")
+
+	var engine := _engine()
+	var golfer := _colton()
+	var preview := engine.preview(golfer, Vector2i(1, 2), {
+		"club": "wood",
+		"target_x": 8,
+		"target_y": 2,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(preview.get("ok", false) and preview.get("tree_triggered", false), "wood shot across the test tree triggers a tree roll")
+	var odds: Dictionary = preview.get("landing_odds", {})
+	_ok(odds.get("ok", false), "preview includes landing odds")
+	_ok(_near(float(odds.get("tree_hit_chance", 0.0)), HgScatterOdds.tree_hit_chance(int(preview.get("tree_dice", 0))), 0.0000001), "landing odds use the planned tree dice")
+	var cells: Dictionary = odds.get("cells", {})
+	var mass := float(odds.get("off_map", 0.0))
+	for key in cells.keys():
+		mass += float(cells[key])
+	_ok(_near(mass, 1.0, 0.0000001), "tree-weighted landing map sums to 1")
+
+	var aim: Vector2i = preview.get("aim_point", Vector2i.ZERO)
+	var tree: Vector2i = preview.get("first_tree", Vector2i.ZERO)
+	var offsets := HgScatterOdds.offset_distribution(int(preview.get("scatter_dice", 0)), "calm")
+	var hit := float(odds.get("tree_hit_chance", 0.0))
+	var expected_aim := float(offsets.get(Vector2i.ZERO, 0.0)) * (1.0 - hit) + float(offsets.get(aim - tree, 0.0)) * hit
+	var expected_tree := float(offsets.get(Vector2i.ZERO, 0.0)) * hit + float(offsets.get(tree - aim, 0.0)) * (1.0 - hit)
+	_ok(_near(float(cells.get(aim, 0.0)), expected_aim, 0.0000001), "aim square keeps the tree-miss weight")
+	_ok(_near(float(cells.get(tree, 0.0)), expected_tree, 0.0000001), "tree square receives the tree-hit scatter origin")
+
+
+func _test_scatter_odds_follow_shot_plan() -> void:
+	var engine := _engine()
+	var colton := _colton()
+	var straight := engine.preview(colton, Vector2i(1, 1), {
+		"club": "wedge",
+		"target_x": 4,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(straight.get("ok", false), "straight wedge preview is legal")
+	_ok(int(straight.get("landing_odds", {}).get("scatter_dice", -1)) == int(straight.get("scatter_dice", -2)), "landing odds use the planned scatter dice")
+	_ok(int(colton.club("wedge")["scatter"]["smooth"]) == 0 and int(straight.get("scatter_dice", 0)) == 1, "printed 0 scatter still uses the 1-die minimum in the odds")
+
+	var wide_rows := PackedStringArray()
+	for y in range(21):
+		if y == 10:
+			wide_rows.append("FPFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF")
+		else:
+			wide_rows.append("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF")
+	var wide := HgGridMap.from_rows(wide_rows, 4, [Vector2i(48, 10)], [Vector2i(1, 10)], [])
+	var wide_engine := HgShotEngine.new(_config(), wide, HgRng.new(3))
+	var tee_hook := wide_engine.preview(colton, Vector2i(1, 10), {
+		"club": "driver",
+		"target_x": 20,
+		"target_y": 10,
+		"shape": "hook",
+		"shape_spaces": 8,
+	}, "calm")
+	_ok(tee_hook.get("ok", false), "Colton can hook 8 with Unconventional Stance")
+	_ok(int(tee_hook.get("scatter_dice", 0)) == int(colton.club("driver")["scatter"]["smooth"]) + 2, "extra hook spaces add scatter dice")
+	_ok(int(tee_hook.get("landing_odds", {}).get("scatter_dice", 0)) == int(tee_hook.get("scatter_dice", -1)), "hook odds use the extra stance dice")
+
+	var ryan := _golfer_named("ryan")
+	var long_drive := wide_engine.preview(ryan, Vector2i(1, 10), {
+		"club": "driver",
+		"target_x": 40,
+		"target_y": 10,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(ryan != null and ryan.ability == "big_hitter", "Ryan is the pawn Big Hitter")
+	_ok(long_drive.get("ok", false) and int(long_drive.get("over_range", 0)) > 0, "Big Hitter can aim beyond driver range")
+	_ok(int(long_drive.get("scatter_dice", 0)) == int(ryan.club("driver")["scatter"]["smooth"]) + int(long_drive.get("over_range", 0)), "Big Hitter adds one scatter die per space beyond range")
+	_ok(int(long_drive.get("landing_odds", {}).get("scatter_dice", 0)) == int(long_drive.get("scatter_dice", -1)), "Big Hitter odds use the beyond-range dice")
+
+	var summary: Dictionary = straight.get("landing_odds", {}).get("summary", {})
+	var terrain_mass := float(summary.get("green", 0.0)) + float(summary.get("water_ob", 0.0)) + float(summary.get("sand", 0.0)) + float(summary.get("rough", 0.0)) + float(summary.get("rock", 0.0)) + float(summary.get("other", 0.0))
+	_ok(_near(terrain_mass, 1.0, 0.0000001), "landing summary terrain chances sum to 1")
+	_ok(float(summary.get("within_1", 0.0)) + 0.0000001 >= float(summary.get("on_target", 0.0)), "within 1 square includes the on-target chance")

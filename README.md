@@ -15,7 +15,7 @@ godot --headless --path . --quit-after 2
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, and the player creator mapping, budget, and save/edit/delete flow.
+The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, the player creator mapping, budget, and save/edit/delete flow, and the exact landing-odds heat map.
 
 ## Player creator
 
@@ -35,8 +35,9 @@ Each of the 20 slots (5 clubs x Range, Accuracy, Shot Shaping, Approach) takes 1
 2. Pink tee is required at even par. Purple is offered in the menu, and the engine rejects it while the score is par or better.
 3. Start Origin A Hole 1.
 4. Choose a club, hook or slice, and click a target on a straight line from the ball.
-5. The white overlay is the intended path. Swing to roll.
-6. Dice results, weather, fringe and putting choices, and the scorecard are on the right.
+5. The white overlay is the intended path. The landing-odds heat map shades each square by the exact chance the ball finishes there, including wind drift and a possible tree hit. The summary panel lists on-target, within 1, green, water/OB, sand, rough, and rock-bounce chances. Toggle the heat map off if you want the bare terrain.
+6. Swing to roll.
+7. Dice results, weather, fringe and putting choices, and the scorecard are on the right.
 
 ## Project structure
 
@@ -45,6 +46,7 @@ Each of the 20 slots (5 clubs x Range, Accuracy, Shot Shaping, Approach) takes 1
 - `data/holes/origin_a_hole_1.json` — best-effort digitization of Origin A, set up as hole 1.
 - `data/rules_config.json` — rulings and the defaults chosen for open questions.
 - `engine/player_creator.gd` — star budget, validation, and star-to-stat derivation for custom golfers.
+- `engine/scatter_odds.gd` — exact scatter convolution, tree-hit weighting, and landing summaries.
 - `ui/main.gd` and `scenes/main.tscn` — minimal playable scene and golfer select.
 - `ui/creator.gd` and `scenes/creator.tscn` — player creator screen.
 - `tools/import_golfers.py` — rebuilds `data/golfers.json` from `data/source/player_cards.xlsx`.

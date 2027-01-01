@@ -18,6 +18,7 @@ var scrambler_tree_dice: int = -1
 var status: String = "Choose a golfer and start the hole."
 var preview: Dictionary = {}
 var last_result: Dictionary = {}
+var show_landing_odds: bool = true
 
 var golfer_box: OptionButton
 var tee_box: OptionButton
@@ -27,6 +28,7 @@ var shape_spin: SpinBox
 var info: RichTextLabel
 var log_label: RichTextLabel
 var score_label: Label
+var odds_label: Label
 
 
 func _ready() -> void:
@@ -165,6 +167,21 @@ func _build_ui() -> void:
 	swing.text = "Swing"
 	swing.pressed.connect(_swing)
 	panel.add_child(swing)
+
+	var odds_toggle := CheckBox.new()
+	odds_toggle.text = "Landing odds heat map"
+	odds_toggle.button_pressed = true
+	odds_toggle.toggled.connect(func(pressed: bool) -> void:
+		show_landing_odds = pressed
+		queue_redraw()
+		_refresh_text()
+	)
+	panel.add_child(odds_toggle)
+
+	odds_label = Label.new()
+	odds_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	odds_label.text = "Landing odds appear after you aim."
+	panel.add_child(odds_label)
 
 	var fringe_yes := Button.new()
 	fringe_yes.text = "Declare fringe putt"
@@ -364,11 +381,13 @@ func _draw() -> void:
 		for x in range(hole.width):
 			var rect := Rect2(MAP_ORIGIN + Vector2(x * CELL, y * CELL), Vector2(CELL - 1, CELL - 1))
 			draw_rect(rect, _terrain_color(hole.terrain_at(Vector2i(x, y))))
+	if show_landing_odds and preview.get("ok", false):
+		_draw_landing_odds(hole)
 	if preview.get("ok", false):
 		for cell in preview.get("path", []):
 			if hole.in_bounds(cell):
 				var rect := Rect2(MAP_ORIGIN + Vector2(cell.x * CELL, cell.y * CELL), Vector2(CELL - 1, CELL - 1))
-				draw_rect(rect, Color(1, 1, 1, 0.35))
+				draw_rect(rect, Color(1, 1, 1, 0.28))
 		var aim: Vector2i = preview.get("aim_point", target)
 		if hole.in_bounds(aim):
 			draw_rect(Rect2(MAP_ORIGIN + Vector2(aim.x * CELL, aim.y * CELL), Vector2(CELL - 1, CELL - 1)), Color(1, 0.9, 0.2, 0.8), false, 2.0)
@@ -383,6 +402,49 @@ func _draw() -> void:
 		var landing: Vector2i = last_result["landing"]
 		if hole.in_bounds(landing):
 			draw_rect(Rect2(MAP_ORIGIN + Vector2(landing.x * CELL, landing.y * CELL), Vector2(CELL - 1, CELL - 1)), Color(1, 0.3, 0.2), false, 2.0)
+	if show_landing_odds and preview.get("ok", false):
+		_draw_odds_legend(hole)
+
+
+func _draw_landing_odds(hole: HgGridMap) -> void:
+	var odds: Dictionary = preview.get("landing_odds", {})
+	if not odds.get("ok", false):
+		return
+	var cells: Dictionary = odds.get("cells", {})
+	var peak := float(odds.get("peak", 0.0))
+	for key in cells.keys():
+		var cell: Vector2i = key
+		if not hole.in_bounds(cell):
+			continue
+		var probability := float(cells[key])
+		if probability <= 0.0005:
+			continue
+		var rect := Rect2(MAP_ORIGIN + Vector2(cell.x * CELL, cell.y * CELL), Vector2(CELL - 1, CELL - 1))
+		draw_rect(rect, _odds_color(probability, peak))
+
+
+func _draw_odds_legend(hole: HgGridMap) -> void:
+	var origin := MAP_ORIGIN + Vector2(0, hole.height * CELL + 10)
+	draw_string(ThemeDB.fallback_font, origin + Vector2(0, 12), "Landing odds", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.92, 0.88))
+	for i in range(8):
+		var t := float(i) / 7.0
+		var rect := Rect2(origin + Vector2(110 + i * 18, 0), Vector2(16, 14))
+		draw_rect(rect, _odds_color(t, 1.0))
+	draw_string(ThemeDB.fallback_font, origin + Vector2(110, 28), "low", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.75, 0.8, 0.76))
+	draw_string(ThemeDB.fallback_font, origin + Vector2(230, 28), "high", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.75, 0.8, 0.76))
+
+
+func _odds_color(probability: float, peak: float) -> Color:
+	var t := 0.0
+	if peak > 0.0:
+		t = clampf(probability / peak, 0.0, 1.0)
+	t = sqrt(t)
+	var low := Color(0.18, 0.52, 0.98, 0.28)
+	var mid := Color(0.98, 0.82, 0.16, 0.48)
+	var high := Color(0.96, 0.22, 0.12, 0.66)
+	if t < 0.5:
+		return low.lerp(mid, t * 2.0)
+	return mid.lerp(high, (t - 0.5) * 2.0)
 
 
 func _terrain_color(terrain: String) -> Color:
@@ -407,6 +469,35 @@ func _terrain_color(terrain: String) -> Color:
 			return Color(0.62, 0.22, 0.82)
 		_:
 			return Color(0.05, 0.05, 0.05)
+
+
+func _odds_summary_lines(odds: Dictionary) -> Array:
+	if not odds.get("ok", false):
+		return []
+	var summary: Dictionary = odds.get("summary", {})
+	var lines: Array = [
+		"Landing odds  %d scatter dice" % int(odds.get("scatter_dice", 0)),
+		"On target %s   Within 1 %s" % [_pct(summary.get("on_target", 0.0)), _pct(summary.get("within_1", 0.0))],
+		"Green %s   Water/OB %s   Sand %s" % [
+			_pct(summary.get("green", 0.0)),
+			_pct(summary.get("water_ob", 0.0)),
+			_pct(summary.get("sand", 0.0)),
+		],
+		"Rough %s   Rock bounce %s   Other %s" % [
+			_pct(summary.get("rough", 0.0)),
+			_pct(summary.get("rock", 0.0)),
+			_pct(summary.get("other", 0.0)),
+		],
+	]
+	if float(odds.get("tree_hit_chance", 0.0)) > 0.0:
+		lines.append("Tree hit %s, then scatter from the triggering tree." % _pct(odds.get("tree_hit_chance", 0.0)))
+	if float(odds.get("off_map", 0.0)) > 0.0:
+		lines.append("Off map %s, counted as OB." % _pct(odds.get("off_map", 0.0)))
+	return lines
+
+
+func _pct(value) -> String:
+	return "%.1f%%" % (float(value) * 100.0)
 
 
 func _refresh() -> void:
@@ -436,11 +527,20 @@ func _refresh_text() -> void:
 			int(preview.get("tree_dice", 0)),
 			int(preview.get("approach_dice", 0)),
 		])
+		if show_landing_odds:
+			lines.append_array(_odds_summary_lines(preview.get("landing_odds", {})))
 	if last_result.get("ok", false):
 		lines.append("TREE %s" % str(last_result.get("tree_faces", [])))
 		lines.append("SCATTER %s" % str(last_result.get("scatter_faces", [])))
 		lines.append("APPROACH %s" % str(last_result.get("approach_faces", [])))
 	info.text = "\n".join(lines)
+	if odds_label != null:
+		if show_landing_odds and preview.get("ok", false):
+			odds_label.text = "\n".join(_odds_summary_lines(preview.get("landing_odds", {})))
+		elif show_landing_odds:
+			odds_label.text = "Landing odds appear after you aim."
+		else:
+			odds_label.text = "Landing odds heat map is off."
 	if match_state != null:
 		var card := match_state.scorecard()
 		var bits: Array = []
