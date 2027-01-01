@@ -15,11 +15,23 @@ godot --headless --path . --quit-after 2
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, and a full Origin A hole 1 played to completion.
+The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, and the player creator mapping, budget, and save/edit/delete flow.
+
+## Player creator
+
+Open **Player Creator** from the golfer select panel. Choose a tier first:
+
+- Pawn: 20-31 stars
+- Tier II: 32-43 stars
+- Tier III: 44-55 stars
+- Tier IV: 56-67 stars
+- Tier V: 68-80 stars
+
+Each of the 20 slots (5 clubs x Range, Accuracy, Shot Shaping, Approach) takes 1-4 stars. The creator shows the running total against that tier's minimum and maximum, and it will not save a sheet outside the range. Club stats are derived from the same star mapping used by the official roster. Custom golfers are stored in `user://custom_golfers.json`, appear in golfer select marked `[custom]`, and can be edited or deleted.
 
 ## Play the included hole
 
-1. Choose a golfer.
+1. Choose a golfer, or create a custom golfer.
 2. Pink tee is required at even par. Purple is offered in the menu, and the engine rejects it while the score is par or better.
 3. Start Origin A Hole 1.
 4. Choose a club, hook or slice, and click a target on a straight line from the ball.
@@ -32,7 +44,9 @@ The test script exits non-zero if any assertion fails. It covers scatter math, w
 - `data/golfers.json` — 30 active golfers imported from the workbook.
 - `data/holes/origin_a_hole_1.json` — best-effort digitization of Origin A, set up as hole 1.
 - `data/rules_config.json` — rulings and the defaults chosen for open questions.
-- `ui/main.gd` and `scenes/main.tscn` — minimal playable scene.
+- `engine/player_creator.gd` — star budget, validation, and star-to-stat derivation for custom golfers.
+- `ui/main.gd` and `scenes/main.tscn` — minimal playable scene and golfer select.
+- `ui/creator.gd` and `scenes/creator.tscn` — player creator screen.
 - `tools/import_golfers.py` — rebuilds `data/golfers.json` from `data/source/player_cards.xlsx`.
 - `tools/digitize_origin_a.py` — rebuilds the hole grid from `data/source/origin_a_map.png`.
 - `tests/run_tests.gd` — headless test runner.

@@ -21,6 +21,10 @@ func _init() -> void:
 	_test_water_penalty_and_rock()
 	_test_pink_tee_rule()
 	_test_fringe_and_full_hole()
+	_test_creator_mapping_matches_roster()
+	_test_creator_budget_and_validation()
+	_test_creator_save_edit_delete()
+	_test_creator_custom_range_on_rough()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -489,3 +493,121 @@ func _green_distance(grid: HgGridMap, cell: Vector2i) -> int:
 	for green in grid.green_cells:
 		best = min(best, grid.chebyshev(cell, green))
 	return best
+
+
+func _stars_from_golfer(golfer: HgGolfer) -> Dictionary:
+	var stars := {}
+	for club_id in HgPlayerCreator.CLUBS:
+		stars[club_id] = golfer.club(club_id).get("stars", {})
+	return stars
+
+
+func _same_stat(left, right) -> bool:
+	if left == null or right == null:
+		return left == null and right == null
+	if typeof(left) == TYPE_ARRAY or typeof(right) == TYPE_ARRAY:
+		if typeof(left) != TYPE_ARRAY or typeof(right) != TYPE_ARRAY or left.size() != right.size():
+			return false
+		for i in range(left.size()):
+			if int(left[i]) != int(right[i]):
+				return false
+		return true
+	return int(left) == int(right)
+
+
+func _test_creator_mapping_matches_roster() -> void:
+	var roster := HgGolfer.load_roster()
+	_ok(roster.size() == 30, "creator mapping checks the 30-golfer roster")
+	for golfer in roster:
+		var derived := HgPlayerCreator.derive_clubs(_stars_from_golfer(golfer))
+		for club_id in HgPlayerCreator.CLUBS:
+			var official: Dictionary = golfer.club(club_id)
+			var got: Dictionary = derived[club_id]
+			_ok(_same_stat(got.get("range"), official.get("range")), "%s %s range matches roster" % [golfer.id, club_id])
+			var official_scatter: Dictionary = official.get("scatter", {})
+			var got_scatter: Dictionary = got.get("scatter", {})
+			_ok(_same_stat(got_scatter.get("smooth"), official_scatter.get("smooth")), "%s %s smooth scatter matches roster" % [golfer.id, club_id])
+			_ok(_same_stat(got_scatter.get("rough"), official_scatter.get("rough")), "%s %s rough scatter matches roster" % [golfer.id, club_id])
+			_ok(_same_stat(got_scatter.get("sand"), official_scatter.get("sand")), "%s %s sand scatter matches roster" % [golfer.id, club_id])
+			_ok(_same_stat(got.get("hook"), official.get("hook")), "%s %s hook matches roster" % [golfer.id, club_id])
+			_ok(_same_stat(got.get("slice"), official.get("slice")), "%s %s slice matches roster" % [golfer.id, club_id])
+			_ok(_same_stat(got.get("tree"), official.get("tree")), "%s %s tree matches roster" % [golfer.id, club_id])
+			_ok(_same_stat(got.get("approach"), official.get("approach")), "%s %s approach matches roster" % [golfer.id, club_id])
+	var wood := HgPlayerCreator.derive_club("wood", {"power": 1, "accuracy": 1, "shaping": 1, "approach": 1})
+	_ok(int(wood["range"]) == 18 and int(wood["range_rough"]) == 10 and int(wood["range_sand"]) == 2, "wood 1-star rough and sand ranges use the club penalties")
+	var driver := HgPlayerCreator.derive_club("driver", {"power": 4, "accuracy": 4, "shaping": 4, "approach": 4})
+	_ok(driver.get("range_rough") == null and driver.get("range_sand") == null, "driver has no rough or sand range")
+
+
+func _test_creator_budget_and_validation() -> void:
+	_ok(HgPlayerCreator.star_total(HgPlayerCreator.blank_stars(1)) == 20, "twenty 1-star slots total 20")
+	_ok(HgPlayerCreator.star_total(HgPlayerCreator.blank_stars(4)) == 80, "twenty 4-star slots total 80")
+	var pawn := HgPlayerCreator.budget("pawn", HgPlayerCreator.blank_stars(1))
+	_ok(pawn["ok"] and int(pawn["min"]) == 20 and int(pawn["max"]) == 31, "pawn budget accepts 20 stars")
+	var over_pawn := HgPlayerCreator.blank_stars(1)
+	over_pawn["driver"]["power"] = 4
+	over_pawn["driver"]["accuracy"] = 4
+	over_pawn["driver"]["shaping"] = 4
+	over_pawn["driver"]["approach"] = 4
+	var over_budget := HgPlayerCreator.budget("pawn", over_pawn)
+	_ok(not over_budget["ok"] and int(over_budget["total"]) == 32, "32 stars is outside the pawn range")
+	var bronze := HgPlayerCreator.budget("bronze", HgPlayerCreator.blank_stars(1))
+	_ok(not bronze["ok"] and int(bronze["needed_for_min"]) == 12, "bronze still needs 12 stars from an all-1 sheet")
+	var missing := HgPlayerCreator.validate({"name": "", "tier": "", "ability": "", "stars": HgPlayerCreator.blank_stars(1)})
+	_ok(not missing["ok"], "blank creator draft is rejected")
+	var bad_stars := HgPlayerCreator.blank_stars(1)
+	bad_stars["wedge"]["approach"] = 5
+	var bad := HgPlayerCreator.validate({"name": "Casey", "tier": "pawn", "ability": "closer", "stars": bad_stars})
+	_ok(not bad["ok"], "a 5-star slot is rejected")
+	var good := HgPlayerCreator.validate({"name": "Casey", "tier": "pawn", "ability": "closer", "stars": HgPlayerCreator.blank_stars(1)})
+	_ok(good["ok"], "a named pawn with 20 stars and an ability is valid")
+	var built := HgPlayerCreator.build_golfer({"name": "Casey", "tier": "pawn", "ability": "deadeye", "stars": HgPlayerCreator.blank_stars(1)}, "custom_casey")
+	_ok(built.get("ok", false) and int(built["golfer"]["level"]) == 20 and built["golfer"]["custom"] == true, "built custom golfer uses star total as level")
+	_ok(str(built["golfer"]["ability_name"]) == "Deadeye", "built custom golfer stores the chosen ability")
+	var blocked := HgPlayerCreator.build_golfer({"name": "Casey", "tier": "pawn", "ability": "closer", "stars": over_pawn})
+	_ok(not blocked.get("ok", false), "saving outside the tier range is blocked")
+
+
+func _test_creator_save_edit_delete() -> void:
+	var path := "user://test_custom_golfers.json"
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var built := HgPlayerCreator.build_golfer({"name": "Casey", "tier": "pawn", "ability": "closer", "stars": HgPlayerCreator.blank_stars(1)}, "custom_casey")
+	_ok(HgPlayerCreator.upsert_custom(built["golfer"], path), "custom golfer saves to user JSON")
+	var loaded := HgPlayerCreator.load_custom(path)
+	_ok(loaded.size() == 1 and str(loaded[0].get("name", "")) == "Casey", "saved custom golfer loads back")
+	var edited_stars := HgPlayerCreator.blank_stars(1)
+	edited_stars["wedge"]["power"] = 2
+	var edited := HgPlayerCreator.build_golfer({"name": "Casey Edited", "tier": "pawn", "ability": "scrambler", "stars": edited_stars}, "custom_casey")
+	_ok(edited.get("ok", false) and int(edited["golfer"]["level"]) == 21, "edited custom golfer keeps the same id and updates level")
+	_ok(HgPlayerCreator.upsert_custom(edited["golfer"], path), "edited custom golfer replaces the saved row")
+	var reloaded := HgPlayerCreator.load_custom(path)
+	_ok(reloaded.size() == 1 and str(reloaded[0].get("name", "")) == "Casey Edited", "edit does not duplicate the custom golfer")
+	var as_golfer := HgGolfer.from_dict(reloaded[0])
+	_ok(as_golfer.custom and as_golfer.golfer_name == "Casey Edited", "loaded custom golfer is marked custom")
+	_ok(HgPlayerCreator.delete_custom("custom_casey", path), "custom golfer can be deleted")
+	_ok(HgPlayerCreator.load_custom(path).is_empty(), "deleted custom golfer is gone from the save file")
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _test_creator_custom_range_on_rough() -> void:
+	var built := HgPlayerCreator.build_golfer({"name": "Casey", "tier": "pawn", "ability": "closer", "stars": HgPlayerCreator.blank_stars(1)}, "custom_casey")
+	var golfer := HgGolfer.from_dict(built["golfer"])
+	var engine := _engine()
+	var preview := engine.preview(golfer, Vector2i(0, 0), {
+		"club": "wood",
+		"target_x": 0,
+		"target_y": 4,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(preview.get("ok", false) and int(preview.get("effective_range", 0)) == 10, "custom wood uses the derived rough range")
+	var sand_preview := engine.preview(golfer, Vector2i(3, 4), {
+		"club": "wood",
+		"target_x": 3,
+		"target_y": 5,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	_ok(sand_preview.get("ok", false) and int(sand_preview.get("effective_range", 0)) == 2, "custom wood uses the derived sand range")

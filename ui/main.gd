@@ -30,8 +30,11 @@ var score_label: Label
 
 
 func _ready() -> void:
-	roster = HgGolfer.load_roster()
+	roster = HgPlayerCreator.load_all_golfers()
 	_build_ui()
+	if OS.get_environment("HG_OPEN_CREATOR") == "1":
+		get_tree().change_scene_to_file("res://scenes/creator.tscn")
+		return
 	if OS.get_environment("HG_AUTOSTART") == "1":
 		_start_hole()
 		# Aim a legal driver shot so the preview overlay is visible.
@@ -40,13 +43,36 @@ func _ready() -> void:
 		_update_preview()
 		status = "Demo hole started. White cells are the shot preview."
 	_refresh()
+	if OS.get_environment("HG_CAPTURE") != "":
+		for i in range(roster.size()):
+			var item: HgGolfer = roster[i]
+			if item.custom:
+				selected_golfer = i
+				golfer_box.select(i)
+				break
+		_refresh_text()
+		_capture_and_quit()
+
+
+func _capture_and_quit() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var image := get_viewport().get_texture().get_image()
+	image.save_png(OS.get_environment("HG_CAPTURE"))
+	get_tree().quit()
 
 
 func _build_ui() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(890, 12)
+	scroll.size = Vector2(500, 836)
+	add_child(scroll)
+
 	var panel := VBoxContainer.new()
-	panel.position = Vector2(890, 12)
-	panel.size = Vector2(500, 830)
-	add_child(panel)
+	panel.custom_minimum_size = Vector2(480, 0)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(panel)
 
 	var title := Label.new()
 	title.text = "Hostile Golf"
@@ -56,12 +82,41 @@ func _build_ui() -> void:
 	golfer_box = OptionButton.new()
 	for i in range(roster.size()):
 		var golfer: HgGolfer = roster[i]
-		golfer_box.add_item("%s  %s  L%d  %s" % [golfer.golfer_name, golfer.tier, golfer.level, golfer.ability_name], i)
+		var custom_mark := "  [custom]" if golfer.custom else ""
+		golfer_box.add_item("%s%s  %s  L%d  %s" % [golfer.golfer_name, custom_mark, golfer.tier, golfer.level, golfer.ability_name], i)
 	golfer_box.item_selected.connect(func(index: int) -> void:
 		selected_golfer = index
 		_refresh()
 	)
 	panel.add_child(golfer_box)
+
+	var creator_button := Button.new()
+	creator_button.text = "Player Creator"
+	creator_button.pressed.connect(func() -> void:
+		HgPlayerCreator.pending_edit_id = ""
+		get_tree().change_scene_to_file("res://scenes/creator.tscn")
+	)
+	panel.add_child(creator_button)
+
+	var edit_custom := Button.new()
+	edit_custom.text = "Edit selected custom golfer"
+	edit_custom.pressed.connect(func() -> void:
+		if selected_golfer < 0 or selected_golfer >= roster.size():
+			return
+		var golfer: HgGolfer = roster[selected_golfer]
+		if not golfer.custom:
+			status = "Only custom golfers can be edited."
+			_refresh_text()
+			return
+		HgPlayerCreator.pending_edit_id = golfer.id
+		get_tree().change_scene_to_file("res://scenes/creator.tscn")
+	)
+	panel.add_child(edit_custom)
+
+	var delete_custom := Button.new()
+	delete_custom.text = "Delete selected custom golfer"
+	delete_custom.pressed.connect(_delete_selected_custom)
+	panel.add_child(delete_custom)
 
 	tee_box = OptionButton.new()
 	tee_box.add_item("Pink tee", 0)
@@ -189,6 +244,28 @@ func _build_ui() -> void:
 	log_label.custom_minimum_size = Vector2(460, 220)
 	log_label.scroll_active = true
 	panel.add_child(log_label)
+
+
+func _delete_selected_custom() -> void:
+	if selected_golfer < 0 or selected_golfer >= roster.size():
+		return
+	var golfer: HgGolfer = roster[selected_golfer]
+	if not golfer.custom:
+		status = "Only custom golfers can be deleted."
+		_refresh_text()
+		return
+	HgPlayerCreator.delete_custom(golfer.id)
+	roster = HgPlayerCreator.load_all_golfers()
+	golfer_box.clear()
+	for i in range(roster.size()):
+		var item: HgGolfer = roster[i]
+		var custom_mark := "  [custom]" if item.custom else ""
+		golfer_box.add_item("%s%s  %s  L%d  %s" % [item.golfer_name, custom_mark, item.tier, item.level, item.ability_name], i)
+	selected_golfer = 0
+	if roster.size() > 0:
+		golfer_box.select(0)
+	status = "Deleted custom golfer."
+	_refresh()
 
 
 func _start_hole() -> void:

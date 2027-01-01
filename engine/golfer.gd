@@ -9,6 +9,8 @@ var ability: String = ""
 var ability_name: String = ""
 var ability_text: String = ""
 var clubs: Dictionary = {}
+var custom: bool = false
+var stars: Dictionary = {}
 
 
 static func load_roster(path: String = "res://data/golfers.json") -> Array:
@@ -35,6 +37,8 @@ static func from_dict(item: Dictionary) -> HgGolfer:
 	golfer.ability_name = str(item.get("ability_name", ""))
 	golfer.ability_text = str(item.get("ability_text", ""))
 	golfer.clubs = item.get("clubs", {})
+	golfer.custom = bool(item.get("custom", false))
+	golfer.stars = item.get("stars", {})
 	return golfer
 
 

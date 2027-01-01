@@ -153,10 +153,13 @@ func _plan(golfer: HgGolfer, start: Vector2i, request: Dictionary) -> Dictionary
 		lie = "smooth"
 	var club: Dictionary = golfer.club(club_id)
 	var base_range := int(club.get("range", 0))
-	var penalty := 0
-	if lie == "rough" or lie == "sand":
-		penalty = config.range_penalty(club_id, lie)
-	var effective_range: int = max(0, base_range - penalty)
+	var effective_range := base_range
+	if lie == "rough" and club.get("range_rough", null) != null:
+		effective_range = int(club.get("range_rough"))
+	elif lie == "sand" and club.get("range_sand", null) != null:
+		effective_range = int(club.get("range_sand"))
+	elif lie == "rough" or lie == "sand":
+		effective_range = max(0, base_range - config.range_penalty(club_id, lie))
 
 	var shape_dir := Vector2i.ZERO
 	if shape == "hook":
