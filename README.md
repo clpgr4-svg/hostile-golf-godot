@@ -15,7 +15,7 @@ godot --headless --path . --quit-after 2
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, the player creator mapping, budget, and save/edit/delete flow, the exact landing-odds heat map, and the map builder paint, validation, and save/load flow.
+The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, the player creator mapping, budget, and save/edit/delete flow, the exact landing-odds heat map, the map builder paint, validation, and save/load flow, and the tour campaign lineup stars, set-bonus scopes, item effects, cuts, purses, strikes, and seeded run generation.
 
 ## Player creator
 
@@ -32,6 +32,14 @@ Each of the 20 slots (5 clubs x Range, Accuracy, Shot Shaping, Approach) takes 1
 ## Map builder
 
 Open **Map Builder** from the play menu. Create a grid, paint terrain, and set the hole name, number, and par. Brush, fill, rectangle, and eraser are available, with undo and redo. A hole needs at least one pink tee and one green square before playtest. Custom holes save under `user://custom_holes/`. Maps and courses save in `user://custom_courses.json` and show a par total. Official Origin A data stays read-only; use **Duplicate selected to edit** to make a custom copy. An optional background image can sit under the grid, with opacity, offset, and scale for tracing course art.
+
+## Tour campaign
+
+Open **Tour Campaign** from the play menu. A season starts as a Pawn, including custom Pawns from the player creator. The golfer's printed card and ability stay fixed. Clubs are the only improvement: each club card sets the four star ratings for its lineup row, and Stock clubs use the printed row. Effective Level and tier come from the current 5-club lineup.
+
+The bag holds up to 14 clubs and must keep one of each type. The lineup can change once per hole, after the weather card. Set bonuses are tagged LINEUP or BAG. The season map branches through tournaments, Majors, the Pro Shop, Practice Range, sponsors, caddies, random events, and the Clubhouse. Events are played against 7 AI golfers. Three missed cuts end the season. A saved season lives in `user://tour_run.json`, and career unlocks live in `user://tour_meta.json`.
+
+Only Origin A hole 1 is digitized. The tour reuses that hole until more official holes are added. Custom holes and courses from the map builder are included in the rotation when they exist.
 
 ## Play the included hole
 
@@ -53,6 +61,9 @@ Open **Map Builder** from the play menu. Create a grid, paint terrain, and set t
 - `engine/player_creator.gd` — star budget, validation, and star-to-stat derivation for custom golfers.
 - `engine/scatter_odds.gd` — exact scatter convolution, tree-hit weighting, and landing summaries.
 - `engine/map_builder.gd` — hole painting, validation, course grouping, and JSON save/load.
+- `data/campaign/catalog.json` — tour clubs, brands, items, caddies, sponsors, and events.
+- `engine/campaign_*.gd` — bag, lineup stars, set bonuses, item effects, AI field, and season flow.
+- `ui/tour.gd` and `scenes/tour.tscn` — tour map, bag, shop, events, and leaderboard.
 - `ui/main.gd` and `scenes/main.tscn` — minimal playable scene and golfer select.
 - `ui/builder.gd` and `scenes/builder.tscn` — in-game map builder.
 - `ui/creator.gd` and `scenes/creator.tscn` — player creator screen.

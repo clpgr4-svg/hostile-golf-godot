@@ -20,6 +20,8 @@ var status: String = "Choose a golfer and start the hole."
 var preview: Dictionary = {}
 var last_result: Dictionary = {}
 var show_landing_odds: bool = true
+var tour_mode: bool = false
+var tour_lost_ball: bool = false
 
 var golfer_box: OptionButton
 var hole_box: OptionButton
@@ -42,6 +44,13 @@ func _ready() -> void:
 		return
 	if OS.get_environment("HG_OPEN_BUILDER") == "1":
 		get_tree().change_scene_to_file("res://scenes/builder.tscn")
+		return
+	if OS.get_environment("HG_OPEN_TOUR") == "1":
+		get_tree().change_scene_to_file("res://scenes/tour.tscn")
+		return
+	if HgCampaignRun.pending_play and HgCampaignRun.active != null:
+		_start_tour_hole()
+		_refresh()
 		return
 	if HgMapBuilder.pending_play_path != "":
 		selected_hole_path = HgMapBuilder.pending_play_path
@@ -92,6 +101,13 @@ func _build_ui() -> void:
 	title.text = "Hostile Golf"
 	title.add_theme_font_size_override("font_size", 28)
 	panel.add_child(title)
+
+	var tour_button := Button.new()
+	tour_button.text = "Tour Campaign"
+	tour_button.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes/tour.tscn")
+	)
+	panel.add_child(tour_button)
 
 	golfer_box = OptionButton.new()
 	for i in range(roster.size()):
@@ -280,6 +296,67 @@ func _build_ui() -> void:
 	)
 	panel.add_child(skip)
 
+	var mulligan := Button.new()
+	mulligan.text = "Use Mulligan"
+	mulligan.pressed.connect(_use_mulligan)
+	panel.add_child(mulligan)
+
+	var rain := Button.new()
+	rain.text = "Use Rain Check"
+	rain.pressed.connect(func() -> void:
+		_use_tour_consumable("rain_check")
+	)
+	panel.add_child(rain)
+
+	var polish := Button.new()
+	polish.text = "Use Club Polish"
+	polish.pressed.connect(func() -> void:
+		_use_tour_consumable("club_polish")
+	)
+	panel.add_child(polish)
+
+	var provisional := Button.new()
+	provisional.text = "Arm Provisional Ball"
+	provisional.pressed.connect(func() -> void:
+		_use_tour_consumable("provisional_ball")
+	)
+	panel.add_child(provisional)
+
+	var trees := Button.new()
+	trees.text = "Ding set: ignore trees this shot"
+	trees.pressed.connect(func() -> void:
+		if HgCampaignRun.active != null:
+			HgCampaignRun.active.effects.shot_flags["ignore_trees"] = true
+			status = "Next shot ignores Tree dice."
+			_refresh()
+	)
+	panel.add_child(trees)
+
+	var scatter_reroll := Button.new()
+	scatter_reroll.text = "Kalloweigh set: reroll scatter"
+	scatter_reroll.pressed.connect(func() -> void:
+		if HgCampaignRun.active != null:
+			HgCampaignRun.active.effects.shot_flags["scatter_reroll"] = true
+			status = "Next shot rerolls Scatter and keeps the better miss."
+			_refresh()
+	)
+	panel.add_child(scatter_reroll)
+
+	var approach_reroll := Button.new()
+	approach_reroll.text = "Reroll approach this shot"
+	approach_reroll.pressed.connect(func() -> void:
+		if HgCampaignRun.active != null:
+			HgCampaignRun.active.effects.shot_flags["approach_reroll"] = true
+			status = "Next approach may be rerolled."
+			_refresh()
+	)
+	panel.add_child(approach_reroll)
+
+	var finish_tour := Button.new()
+	finish_tour.text = "Finish hole and return to tour"
+	finish_tour.pressed.connect(_finish_tour_hole)
+	panel.add_child(finish_tour)
+
 	score_label = Label.new()
 	score_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(score_label)
@@ -386,10 +463,100 @@ func _selected_hole_name() -> String:
 	return str(hole.get("name", selected_hole_path))
 
 
+func _start_tour_hole() -> void:
+	var run := HgCampaignRun.active
+	if run == null:
+		return
+	tour_mode = true
+	tour_lost_ball = false
+	selected_hole_path = str(run.data.get("hole_path", HgMapBuilder.OFFICIAL_HOLE_PATH))
+	var hole := HgGridMap.load_json(selected_hole_path)
+	match_state = HgMatchState.new(HgRulesConfig.new(), int(run.data.get("seed", 1)) + int(run.data.get("tournament", {}).get("hole_index", 0)))
+	run.effects.bag = run.bag
+	run.effects.ball_id = str(run.data.get("ball_in_play", "basic"))
+	run.effects.glove = str(run.data.get("glove", ""))
+	run.effects.accessory = str(run.data.get("accessory", ""))
+	run.effects.caddie = str(run.data.get("caddie", ""))
+	run.effects.condition = str(run.data.get("tournament", {}).get("node", {}).get("condition", ""))
+	match_state.campaign = run.effects
+	match_state.weather = str(run.data.get("tournament", {}).get("weather", "calm"))
+	var started := match_state.start_solo(run.play_golfer(), hole, "pink")
+	match_state.weather = run.effects.effective_weather(str(run.data.get("tournament", {}).get("weather", match_state.weather)))
+	if not started.get("ok", false):
+		status = str(started.get("error", "Could not start the tour hole."))
+		match_state = null
+	else:
+		target = Vector2i(-1, -1)
+		preview = {}
+		last_result = {}
+		status = "Tour hole. Level %d. Weather %s." % [run.bag.effective_level(), match_state.weather_label()]
+		club = "driver"
+		if club_box != null:
+			club_box.select(0)
+
+
+func _finish_tour_hole() -> void:
+	if not tour_mode or match_state == null or HgCampaignRun.active == null:
+		status = "No tour hole is underway."
+		_refresh()
+		return
+	if match_state.phase != "complete":
+		status = "Finish the hole before returning to the tour."
+		_refresh()
+		return
+	var player := match_state.current()
+	HgCampaignRun.active.finish_player_hole(int(player.get("strokes", 0)), int(player.get("penalties", 0)), tour_lost_ball)
+	HgCampaignRun.pending_play = false
+	get_tree().change_scene_to_file("res://scenes/tour.tscn")
+
+
+func _use_mulligan() -> void:
+	if not tour_mode or match_state == null or HgCampaignRun.active == null:
+		status = "Mulligan is a tour consumable."
+		_refresh()
+		return
+	var run := HgCampaignRun.active
+	if not run.data.get("consumables", []).has("mulligan"):
+		status = "No Mulligan in the bag."
+		_refresh()
+		return
+	var result := match_state.use_mulligan()
+	if result.get("ok", false):
+		run.effects.pending_consumable = "mulligan"
+		run.consume_pending()
+		tour_lost_ball = false
+		status = "Mulligan used. Replay the shot."
+	else:
+		status = str(result.get("error", ""))
+	_refresh()
+
+
+func _use_tour_consumable(item_id: String) -> void:
+	if not tour_mode or HgCampaignRun.active == null:
+		status = "That item is used during a tour hole."
+		_refresh()
+		return
+	var run := HgCampaignRun.active
+	var result := run.use_consumable(item_id)
+	if not result.get("ok", false):
+		status = str(result.get("error", ""))
+		_refresh()
+		return
+	if item_id == "club_polish":
+		run.effects.shot_flags["club_polish"] = true
+	if item_id == "rain_check" and match_state != null:
+		match_state.weather = "calm"
+	if item_id != "provisional_ball":
+		run.consume_pending()
+	status = "Ready: %s." % item_id
+	_refresh()
+
+
 func _start_hole() -> void:
 	if roster.is_empty():
 		status = "No golfers loaded."
 		return
+	tour_mode = false
 	var hole := HgGridMap.load_json(selected_hole_path)
 	match_state = HgMatchState.new(HgRulesConfig.new(), int(Time.get_unix_time_from_system()))
 	var golfer: HgGolfer = roster[selected_golfer]
@@ -422,6 +589,13 @@ func _swing() -> void:
 		status = str(result.get("error", "Illegal shot."))
 	else:
 		status = str(result.get("summary", "Shot resolved."))
+		if tour_mode and match_state.last_shot_lost_ball:
+			tour_lost_ball = true
+		if tour_mode and HgCampaignRun.active != null and str(HgCampaignRun.active.effects.pending_consumable) == "provisional_ball":
+			HgCampaignRun.active.consume_pending()
+		if tour_mode and HgCampaignRun.active != null:
+			HgCampaignRun.active.effects.shot_flags["club_polish"] = false
+			HgCampaignRun.active.effects.pending_consumable = ""
 	_refresh()
 
 
@@ -614,6 +788,8 @@ func _refresh_text() -> void:
 	if golfer != null:
 		lines.append("%s — %s" % [golfer.golfer_name, golfer.ability_text])
 	lines.append(status)
+	if tour_mode and HgCampaignRun.active != null:
+		lines.append("Tour hole. Consumables: %s" % str(HgCampaignRun.active.data.get("consumables", [])))
 	if match_state != null:
 		lines.append(match_state.weather_label())
 		lines.append("Phase: %s" % match_state.phase)

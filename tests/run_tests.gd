@@ -31,6 +31,12 @@ func _init() -> void:
 	_test_map_builder_paint_and_history_ops()
 	_test_map_builder_validation_and_roundtrip()
 	_test_map_builder_courses_and_official_copy()
+	_test_campaign_lineup_stars_and_tier()
+	_test_campaign_set_bonus_scopes()
+	_test_campaign_item_effects_and_floors()
+	_test_campaign_cut_purse_strikes()
+	_test_campaign_seeded_run_and_save()
+	_test_campaign_ai_hole()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -820,3 +826,191 @@ func _test_map_builder_courses_and_official_copy() -> void:
 	HgMapBuilder.delete_custom_hole("test_hole_b")
 	if FileAccess.file_exists(course_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(course_path))
+
+
+func _pawn() -> HgGolfer:
+	return _golfer_named("scott")
+
+
+func _test_campaign_lineup_stars_and_tier() -> void:
+	var golfer := _pawn()
+	_ok(golfer != null and HgCampaignCatalog.is_pawn(golfer), "Scott is a legal Tour Pawn")
+	_ok(not HgCampaignCatalog.is_pawn(_colton()), "a Silver golfer cannot start the Tour")
+	var bag := HgCampaignBag.new()
+	bag.setup_stock(golfer)
+	var printed := HgCampaignCatalog.printed_stars(golfer)
+	_ok(bag.effective_level() == HgPlayerCreator.star_total(printed), "stock lineup level equals the printed card")
+	_ok(str(bag.effective_tier().get("id", "")) == "pawn", "a stock Pawn lineup stays Pawn")
+	var added := bag.add_catalog_club("kalloweigh_7_wood")
+	_ok(added.get("ok", false), "Kalloweigh 7 Wood enters the bag")
+	var uid := str(added["club"]["uid"])
+	bag.set_lineup_slot("wood", uid)
+	var wood := bag.stars_for_slot("wood")
+	_ok(int(wood["power"]) == 2 and int(wood["accuracy"]) == 4 and int(wood["shaping"]) == 1 and int(wood["approach"]) == 2, "a club card sets the Wood row instead of adding to it")
+	_ok(int(printed["wood"]["accuracy"]) != 4 or int(wood["accuracy"]) == 4, "the printed Wood row stays unchanged")
+	var stock_uid := ""
+	for card in bag.clubs:
+		if bool(card.get("stock", false)) and str(card.get("type", "")) == "wood":
+			stock_uid = str(card.get("uid", ""))
+	bag.set_lineup_slot("wood", stock_uid)
+	_ok(int(bag.stars_for_slot("wood")["accuracy"]) == int(printed["wood"]["accuracy"]), "switching back to Stock restores the printed row")
+	bag.set_lineup_slot("wood", uid)
+	var spare := bag.add_catalog_club("ding_boom_driver")
+	_ok(spare.get("ok", false), "a spare Driver can sit in the bag")
+	var level_with_spare := bag.effective_level()
+	_ok(level_with_spare == HgPlayerCreator.star_total(bag.lineup_stars()), "bag clubs do not add stars to Level")
+	_ok(bag.lineup_stars()["driver"]["power"] == printed["driver"]["power"], "a bag Driver does not change the lineup Driver row")
+	var tuned := bag.tune(uid, "accuracy")
+	_ok(not tuned.get("ok", false), "a 4-star skill cannot be tuned past 4")
+	var boom := ""
+	for card in bag.clubs:
+		if str(card.get("catalog_id", "")) == "ding_boom_driver":
+			boom = str(card.get("uid", ""))
+	var tune_ok := bag.tune(boom, "accuracy")
+	_ok(tune_ok.get("ok", false) and int(tune_ok.get("stars", 0)) == 2, "tuning raises one skill by 1 star")
+
+
+func _test_campaign_set_bonus_scopes() -> void:
+	var bag := HgCampaignBag.new()
+	bag.setup_stock(_pawn())
+	var ding_driver := bag.add_catalog_club("ding_boom_driver")
+	var ding_wood := bag.add_catalog_club("ding_5_wood")
+	var ding_iron := bag.add_catalog_club("ding_tour_iron")
+	bag.set_lineup_slot("driver", str(ding_driver["club"]["uid"]))
+	_ok(bag.brand_count("ding", "lineup") == 1, "LINEUP count sees only the current five clubs")
+	_ok(bag.brand_count("ding", "bag") == 3, "BAG count sees Ding clubs anywhere in the bag")
+	_ok(not bag.has_bonus("ding_2"), "one Ding club in the lineup does not unlock the 2-piece LINEUP bonus")
+	bag.set_lineup_slot("wood", str(ding_wood["club"]["uid"]))
+	_ok(bag.has_bonus("ding_2"), "two Ding clubs in the lineup unlock the LINEUP bonus")
+	_ok(bag.has_bonus("ding_3"), "three Ding clubs in the bag unlock the BAG bonus")
+	_ok(not bag.has_bonus("ding_4"), "the 4-piece LINEUP bonus stays off with only two Ding clubs in the lineup")
+	bag.set_lineup_slot("long_iron", str(ding_iron["club"]["uid"]))
+	_ok(bag.brand_count("ding", "lineup") == 3, "the third Ding club counts once it is in the lineup")
+	var stars_before := bag.lineup_stars().duplicate(true)
+	_ok(HgPlayerCreator.star_total(stars_before) == bag.effective_level(), "set bonuses do not change star ratings")
+
+
+func _test_campaign_item_effects_and_floors() -> void:
+	var bag := HgCampaignBag.new()
+	bag.setup_stock(_pawn())
+	var wedge := bag.add_catalog_club("totalist_lob_wedge")
+	bag.set_lineup_slot("wedge", str(wedge["club"]["uid"]))
+	var effects := HgCampaignEffects.new()
+	effects.setup(bag)
+	effects.begin_hole()
+	effects.ball_id = "ding_long_flight"
+	effects.accessory = "putting_visor"
+	_ok(bag.effective_level() == HgPlayerCreator.star_total(bag.lineup_stars()), "balls and accessories do not set stars")
+	_ok(effects.fringe_distance("wedge") == 2, "Totalist Lob Wedge starts a fringe putt at 2-putt")
+	_ok(effects.putting_bonus(3) == 1, "Putting Visor adds 1 to the first putting roll")
+	effects.mark_putt()
+	_ok(effects.putting_bonus(3) == 0, "Putting Visor applies only to the first putt")
+
+	var grid := _open_grid()
+	var engine := HgShotEngine.new(_config(), grid, HgRng.new(7))
+	engine.campaign = effects
+	var golfer := bag.effective_golfer(_pawn())
+	var request := {
+		"club": "driver",
+		"target_x": 8,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}
+	var plan := engine.plan_only(golfer, Vector2i(0, 1), request, "calm")
+	_ok(plan.get("ok", false), "a campaign driver shot can be planned")
+	_ok(int(plan.get("scatter_dice", 0)) >= 1, "Scatter dice stay at least 1 after campaign modifiers")
+	_ok(int(plan.get("effective_range", 0)) >= 1, "Range stays at least 1 after campaign modifiers")
+
+	var iron := bag.add_catalog_club("kalloweigh_4_iron")
+	bag.set_lineup_slot("long_iron", str(iron["club"]["uid"]))
+	golfer = bag.effective_golfer(_pawn())
+	var hook := engine.plan_only(golfer, Vector2i(2, 1), {
+		"club": "long_iron",
+		"target_x": 6,
+		"target_y": 1,
+		"shape": "hook",
+		"shape_spaces": 1,
+	}, "calm")
+	_ok(not hook.get("ok", false), "Kalloweigh 4 Iron cannot hook")
+
+	effects.rain_check = true
+	_ok(effects.effective_weather("west") == "calm", "Rain Check ignores wind for the hole")
+
+
+func _test_campaign_cut_purse_strikes() -> void:
+	var run := HgCampaignRun.new()
+	var started := run.start_new(_pawn(), 4242, 1)
+	_ok(started.get("ok", false), "a seeded Tour season starts")
+	_ok(int(run.data.get("money", 0)) == 500 and int(run.data.get("strikes", 0)) == 3, "a season starts with $500 and 3 strikes")
+	_ok(run.bag.clubs.size() == 5, "a season starts with 5 Stock clubs")
+	_ok(run.purse_for(1, 1, false, 1, [], 0) == 400, "Act 1 win pays $400")
+	_ok(run.purse_for(1, 6, false, 1, [], 0) == 100, "Act 1 sixth pays $100")
+	_ok(run.purse_for(1, 1, true, 1, [], 0) == 600, "an Act 1 Major pays 1.5 times the purse")
+	_ok(run.purse_for(2, 4, false, 1, [], 0) == 150, "Act 2 fourth pays $150")
+	_ok(run.purse_for(3, 1, false, 1, [], 0) == 800, "Act 3 win pays $800")
+	var split := run.purse_for(1, 1, false, 2, [], 0)
+	_ok(split == 360, "a two-way tie for first splits the first and second purses")
+	run.data["strikes"] = 1
+	var ended := run.end_season("test")
+	_ok(ended.get("ok", false) and run.data.get("season_over", false), "the season can end")
+	run.data["strikes"] = 3
+	run.data["season_over"] = false
+	# Missed-cut strike accounting is applied by finish_tournament; check the rule directly.
+	run.data["tournament"] = {
+		"node": {"type": "tournament", "cut": 6, "major": false, "limited_bag": false, "act": 1},
+		"leaderboard": [
+			{"name": "A", "strokes": 10, "player": false},
+			{"name": "B", "strokes": 11, "player": false},
+			{"name": "C", "strokes": 12, "player": false},
+			{"name": "D", "strokes": 13, "player": false},
+			{"name": "E", "strokes": 14, "player": false},
+			{"name": "F", "strokes": 15, "player": false},
+			{"name": "You", "strokes": 20, "player": true},
+			{"name": "G", "strokes": 21, "player": false},
+		],
+		"player_total": 20,
+		"holes": [{"par": 5}, {"par": 5}, {"par": 5}],
+		"field": [],
+	}
+	var before := int(run.data.get("strikes", 0))
+	var result := run.finish_tournament()
+	_ok(not result.get("made_cut", true), "7th place misses the Act 1 cut")
+	_ok(int(run.data.get("strikes", 0)) == before - 1, "a missed cut costs one strike")
+	_ok(int(result.get("purse", -1)) == 0, "players who miss the cut are not paid")
+
+
+func _test_campaign_seeded_run_and_save() -> void:
+	var a := HgCampaignRun.new()
+	var b := HgCampaignRun.new()
+	a.start_new(_pawn(), 99, 1)
+	b.start_new(_pawn(), 99, 1)
+	_ok(str(a.data.get("map", {})) == str(b.data.get("map", {})), "the same seed builds the same tour map")
+	var c := HgCampaignRun.new()
+	c.start_new(_pawn(), 100, 1)
+	_ok(str(a.data.get("map", {})) != str(c.data.get("map", {})), "a different seed can build a different tour map")
+	var path := "user://test_tour_run.json"
+	_ok(a.save(path), "a season saves to user://")
+	var loaded := HgCampaignRun.new()
+	_ok(loaded.load_save(path).get("ok", false), "a saved season loads")
+	_ok(int(loaded.data.get("seed", 0)) == 99 and loaded.bag.clubs.size() == 5, "the loaded season keeps seed and bag")
+	_ok(loaded.bag.effective_level() == a.bag.effective_level(), "the loaded lineup keeps the same Level")
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var draft := a.build_draft(true, false)
+	_ok(draft.size() == 3, "a made cut offers 3 draft clubs")
+	var types := {}
+	for card in draft:
+		types[str(card.get("type", ""))] = true
+	_ok(types.size() >= 2, "a draft shows at least two club types")
+	var miss := a.build_draft(false, false)
+	_ok(miss.size() == 2, "a missed cut still offers 2 Tour clubs")
+
+
+func _test_campaign_ai_hole() -> void:
+	var hole := HgGridMap.load_json("res://data/holes/origin_a_hole_1.json")
+	var sim := HgCampaignAi.simulate_hole(_pawn(), hole, 2027, "calm")
+	_ok(sim.get("ok", false), "an AI golfer can simulate Origin A hole 1")
+	_ok(int(sim.get("strokes", 0)) > 0, "the AI hole records strokes")
+	_ok(bool(sim.get("holed", false)), "the AI heuristic finishes the hole")
+

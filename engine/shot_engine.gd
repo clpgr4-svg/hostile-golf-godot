@@ -4,6 +4,7 @@ extends RefCounted
 var config: HgRulesConfig
 var grid: HgGridMap
 var rng: HgRng
+var campaign = null
 
 
 func _init(p_config: HgRulesConfig, p_grid: HgGridMap, p_rng: HgRng) -> void:
@@ -13,15 +14,21 @@ func _init(p_config: HgRulesConfig, p_grid: HgGridMap, p_rng: HgRng) -> void:
 
 
 func preview(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: String) -> Dictionary:
-	var plan := _plan(golfer, start, request)
+	var plan := _plan(golfer, start, request, weather)
 	plan["weather"] = weather
 	if plan.get("ok", false):
 		plan["landing_odds"] = HgScatterOdds.for_plan(plan, grid, weather)
 	return plan
 
 
+func plan_only(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: String) -> Dictionary:
+	var plan := _plan(golfer, start, request, weather)
+	plan["weather"] = weather
+	return plan
+
+
 func resolve(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: String) -> Dictionary:
-	var plan := _plan(golfer, start, request)
+	var plan := _plan(golfer, start, request, weather)
 	if not plan.get("ok", false):
 		return plan
 
@@ -51,6 +58,16 @@ func resolve(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: St
 		result["tree_failed"] = false
 
 	var scatter_faces := HgDice.roll_scatter(rng, int(plan["scatter_dice"]))
+	if campaign != null and campaign.bag != null and campaign.bag.has_bonus("kalloweigh_4") and campaign.can_use_once("kalloweigh_scatter") and bool(campaign.shot_flags.get("scatter_reroll", false)):
+		var second := HgDice.roll_scatter(rng, int(plan["scatter_dice"]))
+		var first_off := HgDice.scatter_offset(scatter_faces, weather)
+		var second_off := HgDice.scatter_offset(second, weather)
+		var first_miss: int = absi(int(first_off.get("dx", 0))) + absi(int(first_off.get("dy", 0)))
+		var second_miss: int = absi(int(second_off.get("dx", 0))) + absi(int(second_off.get("dy", 0)))
+		if second_miss < first_miss:
+			scatter_faces = second
+		campaign.hole_flags["kalloweigh_scatter"] = true
+		campaign.shot_flags["scatter_reroll"] = false
 	var scatter := HgDice.scatter_offset(scatter_faces, weather)
 	result["scatter_faces"] = scatter_faces
 	result["scatter"] = scatter
@@ -72,6 +89,22 @@ func resolve(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: St
 
 	if grid.is_current_green(landing):
 		var approach_faces := HgDice.roll_approach(rng, int(plan["approach_dice"]))
+		if campaign != null and bool(campaign.shot_flags.get("approach_reroll", false)):
+			var club_id := str(plan.get("club", ""))
+			var card: Dictionary = campaign.bag.lineup_card(club_id) if campaign.bag != null else {}
+			var wedge_reroll := false
+			for effect in card.get("effects", []):
+				if bool(effect.get("approach_reroll", false)):
+					wedge_reroll = true
+			if campaign.bag != null and campaign.bag.has_bonus("totalist_4") and campaign.can_use_once("totalist_approach"):
+				approach_faces = HgDice.roll_approach(rng, int(plan["approach_dice"]))
+				campaign.hole_flags["totalist_approach"] = true
+			elif wedge_reroll and campaign.can_use_once("wedge_approach"):
+				approach_faces = HgDice.roll_approach(rng, int(plan["approach_dice"]))
+				campaign.hole_flags["wedge_approach"] = true
+			campaign.shot_flags["approach_reroll"] = false
+		if campaign != null:
+			campaign.mark_approach()
 		result["approach_faces"] = approach_faces
 		result["approach_distance"] = HgDice.approach_distance(approach_faces)
 		if golfer.ability == "deadeye" and approach_faces.size() >= int(config.get_value("deadeye_minimum_approach_dice", 3)):
@@ -127,7 +160,7 @@ func _finish_green(result: Dictionary) -> Dictionary:
 	return result
 
 
-func _plan(golfer: HgGolfer, start: Vector2i, request: Dictionary) -> Dictionary:
+func _plan(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: String = "calm") -> Dictionary:
 	var club_id := str(request.get("club", ""))
 	var target := Vector2i(int(request.get("target_x", -1)), int(request.get("target_y", -1)))
 	var shape := str(request.get("shape", "straight"))
@@ -153,6 +186,10 @@ func _plan(golfer: HgGolfer, start: Vector2i, request: Dictionary) -> Dictionary
 	var lie := grid.lie_kind(start, config)
 	if tee_shot:
 		lie = "smooth"
+	var original_lie := lie
+	if campaign != null:
+		weather = campaign.effective_weather(weather)
+		lie = campaign.effective_lie(lie, club_id, start, grid)
 	var club: Dictionary = golfer.club(club_id)
 	var base_range := int(club.get("range", 0))
 	var effective_range := base_range
@@ -186,7 +223,7 @@ func _plan(golfer: HgGolfer, start: Vector2i, request: Dictionary) -> Dictionary
 	var big_hitter_clubs: Array = config.get_value("big_hitter_clubs", [])
 	var big_hitter: bool = golfer.ability == "big_hitter" and big_hitter_clubs.has(club_id)
 	var over_range: int = max(0, range_cost - effective_range)
-	if over_range > 0 and not big_hitter:
+	if over_range > 0 and not big_hitter and campaign == null:
 		return _fail("That target is beyond this club's range.")
 
 	var path: Array = grid.trajectory(start, target, shape_dir, shape_spaces)
@@ -213,7 +250,7 @@ func _plan(golfer: HgGolfer, start: Vector2i, request: Dictionary) -> Dictionary
 
 	var approach_dice := config.min_dice(int(club.get("approach", 0)))
 
-	return {
+	var plan := {
 		"ok": true,
 		"club": club_id,
 		"start": start,
@@ -237,7 +274,13 @@ func _plan(golfer: HgGolfer, start: Vector2i, request: Dictionary) -> Dictionary
 		"approach_dice": approach_dice,
 		"over_range": over_range,
 		"scrambler_avoided": scrambler_avoided,
+		"original_lie": original_lie,
 	}
+	if campaign != null:
+		if bool(request.get("commit", false)):
+			campaign.note_sand_shot(original_lie)
+		campaign.apply_to_plan(plan, golfer, grid, weather, request)
+	return plan
 
 
 func _printed_scatter(club: Dictionary, lie: String) -> Variant:
@@ -257,9 +300,18 @@ func _shape_allowed(golfer: HgGolfer, club_id: String, shape: String, spaces: in
 	if spaces <= 0:
 		return _fail("Hook or slice needs a positive distance, or choose straight.")
 	var span := golfer.hook_span(club_id) if shape == "hook" else golfer.slice_span(club_id)
+	var free_extra := 0
+	if campaign != null:
+		var rule: Dictionary = campaign.shape_rule(club_id, shape, span)
+		if not rule.get("ok", false):
+			return _fail(str(rule.get("error", "That shape is not allowed.")))
+		span = rule.get("span", span)
+		free_extra = int(rule.get("free_extra", 0))
 	var extra := 0
 	if spaces >= span.x and spaces <= span.y:
 		extra = 0
+		if free_extra > 0 and spaces > span.y - free_extra:
+			extra = 0
 	elif shape == "hook" and golfer.ability == "unconventional_stance":
 		var max_extra := int(config.get_value("unconventional_stance_extra_hook", 3))
 		if spaces > span.y and spaces <= span.y + max_extra:

@@ -1,0 +1,184 @@
+{
+  "starting_money": 500,
+  "starting_strikes": 3,
+  "bag_size": 14,
+  "draft_skip_money": 75,
+  "clubhouse_money": 150,
+  "acts": [
+    {"act": 1, "name": "Mini-tour", "holes": 3, "cut": 6, "purse": [400, 320, 250, 190, 140, 100], "ai_tiers": ["pawn", "bronze"]},
+    {"act": 2, "name": "Pro tour", "holes": 6, "cut": 4, "purse": [600, 450, 340, 150], "ai_tiers": ["bronze", "silver"]},
+    {"act": 3, "name": "Majors", "holes": 6, "cut": 4, "purse": [800, 600, 450, 200], "ai_tiers": ["gold", "emerald"]}
+  ],
+  "championship_holes": 18,
+  "major_purse_multiplier": 1.5,
+  "prices": {"stock": 25, "tour": 150, "pro": 350, "signature": 700},
+  "sell_fraction": 0.333,
+  "tune_costs": {"2": 150, "3": 250, "4": 400},
+  "brands": {
+    "ding": {
+      "name": "Ding",
+      "bonuses": [
+        {"pieces": 2, "scope": "lineup", "id": "ding_2", "text": "+1 Range on all lineup clubs."},
+        {"pieces": 3, "scope": "bag", "id": "ding_3", "text": "Buying any Ding club or ball costs 20% less at the Pro Shop."},
+        {"pieces": 4, "scope": "lineup", "id": "ding_4", "text": "Once per hole, ignore Tree dice for one shot. Drawback: +1 Scatter die on every shot."}
+      ]
+    },
+    "muzina": {
+      "name": "Muzina",
+      "bonuses": [
+        {"pieces": 2, "scope": "lineup", "id": "muzina_2", "text": "Hooks may travel 1 extra square, with no extra Scatter die."},
+        {"pieces": 3, "scope": "bag", "id": "muzina_3", "text": "Practice Range services cost 25% less, and Muzina clubs appear more often."},
+        {"pieces": 4, "scope": "lineup", "id": "muzina_4", "text": "Once per hole, declare a hook after the Tree roll."}
+      ]
+    },
+    "wesley": {
+      "name": "Wesley",
+      "bonuses": [
+        {"pieces": 2, "scope": "lineup", "id": "wesley_2", "text": "Slices may travel 1 extra square, with no extra Scatter die."},
+        {"pieces": 3, "scope": "bag", "id": "wesley_3", "text": "Gain $100 after every top-3 finish, and Wesley clubs appear more often."},
+        {"pieces": 4, "scope": "lineup", "id": "wesley_4", "text": "Once per hole, declare a slice after the Tree roll."}
+      ]
+    },
+    "kalloweigh": {
+      "name": "Kalloweigh",
+      "bonuses": [
+        {"pieces": 2, "scope": "bag", "id": "kalloweigh_2", "text": "At the start of each event, receive a free Kalloweigh Low-Drift Ball if the pouch has room."},
+        {"pieces": 3, "scope": "lineup", "id": "kalloweigh_3", "text": "-1 Scatter die on every shot, and -1 more from rough and sand."},
+        {"pieces": 4, "scope": "lineup", "id": "kalloweigh_4", "text": "Once per hole, reroll all Scatter dice and keep the better result."}
+      ]
+    },
+    "totalist": {
+      "name": "Totalist",
+      "bonuses": [
+        {"pieces": 2, "scope": "bag", "id": "totalist_2", "text": "Each Practice Range tuning service costs $50 less, to a minimum of $50."},
+        {"pieces": 3, "scope": "lineup", "id": "totalist_3", "text": "-1 Approach die, and +1 to every putting roll from 2-putt distance."},
+        {"pieces": 4, "scope": "lineup", "id": "totalist_4", "text": "Once per hole, reroll Approach dice, or reroll one missed putt."}
+      ]
+    }
+  },
+  "clubs": [
+    {"id": "ding_boom_driver", "name": "Ding Boom Driver", "type": "driver", "brand": "ding", "rarity": "tour", "stars": [3, 1, 2, 1], "effects": [{"when": "calm", "range": 1}], "drawback": {"scatter": 2}, "text": "+1 Range with no wind. +2 Scatter dice."},
+    {"id": "ding_5_wood", "name": "Ding 5 Wood", "type": "wood", "brand": "ding", "rarity": "tour", "stars": [3, 1, 2, 1], "effects": [{"when": "rough", "range": 1, "scatter": 2}], "drawback": {}, "text": "+1 Range from rough, and +2 Scatter dice from rough."},
+    {"id": "kalloweigh_7_wood", "name": "Kalloweigh 7 Wood", "type": "wood", "brand": "kalloweigh", "rarity": "pro", "stars": [2, 4, 1, 2], "effects": [{"when": "wind", "scatter": -2}], "drawback": {"when": "calm", "range": -2}, "text": "-2 Scatter on windy holes. -2 Range with no wind."},
+    {"id": "kalloweigh_4_iron", "name": "Kalloweigh 4 Iron", "type": "long_iron", "brand": "kalloweigh", "rarity": "tour", "stars": [1, 3, 1, 1], "effects": [{"when": "rough_or_sand", "scatter": -2}], "drawback": {"no_shape": true}, "text": "-2 Scatter from rough and sand. Cannot hook or slice."},
+    {"id": "muzina_6_iron", "name": "Muzina 6 Iron", "type": "long_iron", "brand": "muzina", "rarity": "tour", "stars": [2, 1, 3, 1], "effects": [{"hook_extra": 1}], "drawback": {"no_slice": true}, "text": "Hook may travel 1 extra square. Cannot slice."},
+    {"id": "wesley_8_iron", "name": "Wesley 8 Iron", "type": "short_iron", "brand": "wesley", "rarity": "tour", "stars": [1, 2, 3, 1], "effects": [{"when": "slice", "tree": -1}], "drawback": {"no_hook": true}, "text": "-1 Tree die on a declared slice. Cannot hook."},
+    {"id": "totalist_9_iron", "name": "Totalist 9 Iron", "type": "short_iron", "brand": "totalist", "rarity": "pro", "stars": [2, 2, 1, 4], "effects": [{"when": "target_green", "approach": -1}], "drawback": {"range": -1}, "text": "-1 Approach die if the target is on the green. -1 Range."},
+    {"id": "totalist_lob_wedge", "name": "Totalist Lob Wedge", "type": "wedge", "brand": "totalist", "rarity": "pro", "stars": [1, 2, 2, 3], "effects": [{"fringe_two_putt": true}], "drawback": {"when": "smooth", "scatter": 1}, "text": "From the fringe, start putting at 2-putt. +1 Scatter from smooth lies."},
+    {"id": "sand_save_wedge", "name": "Sand Save Wedge", "type": "wedge", "brand": "", "rarity": "tour", "stars": [1, 2, 1, 2], "effects": [{"sand_as_rough": true}], "drawback": {"when": "smooth", "scatter": 1}, "text": "From sand, use rough Range and Scatter. +1 Scatter from smooth lies."},
+    {"id": "stinger_2_iron", "name": "Stinger 2 Iron", "type": "long_iron", "brand": "kalloweigh", "rarity": "pro", "stars": [3, 3, 1, 2], "effects": [{"when": "trees", "tree": -1}], "drawback": {"no_shape": true}, "text": "-1 Tree die through trees. Cannot hook or slice."},
+    {"id": "knockdown_wood", "name": "Knockdown Wood", "type": "wood", "brand": "wesley", "rarity": "pro", "stars": [2, 3, 3, 1], "effects": [{"when": "wind", "scatter": -3, "range": -2}], "drawback": {}, "text": "-3 Scatter and -2 Range on windy holes."},
+    {"id": "mini_driver", "name": "Mini Driver", "type": "driver", "brand": "ding", "rarity": "pro", "stars": [1, 3, 3, 2], "effects": [{"when": "tee", "scatter": -2}], "drawback": {"range": -2}, "text": "-2 Scatter on tee shots. -2 Range."},
+    {"id": "muzina_gap_wedge", "name": "Muzina Gap Wedge", "type": "wedge", "brand": "muzina", "rarity": "tour", "stars": [1, 1, 3, 2], "effects": [{"when": "hook", "tree": -1}], "drawback": {"no_slice": true}, "text": "-1 Tree die on a declared hook. Cannot slice."},
+    {"id": "ding_bomber_driver", "name": "Ding Bomber Driver", "type": "driver", "brand": "ding", "rarity": "signature", "stars": [4, 3, 3, 2], "effects": [{"when": "calm", "range": 2}], "drawback": {"scatter": 3, "no_shape": true}, "text": "+2 Range with no wind. +3 Scatter. Cannot hook or slice."},
+    {"id": "totalist_tour_wedge", "name": "Totalist Tour Wedge", "type": "wedge", "brand": "totalist", "rarity": "signature", "stars": [2, 3, 3, 4], "effects": [{"approach_reroll": true}], "drawback": {"scatter": 2, "no_shape": true}, "text": "Once per hole, reroll Approach dice. +2 Scatter. Cannot hook or slice."},
+    {"id": "rescue_hybrid", "name": "Rescue Hybrid", "type": "wood", "alt_type": "long_iron", "brand": "", "rarity": "signature", "stars": [3, 3, 2, 3], "effects": [{"sand_as_rough": true}], "drawback": {"range": -1}, "text": "Fits Wood or Long Iron. From sand, use rough values. -1 Range."},
+    {"id": "muzina_tour_driver", "name": "Muzina Tour Driver", "type": "driver", "brand": "muzina", "rarity": "tour", "stars": [2, 2, 3, 1], "effects": [{"hook_extra": 1}], "drawback": {"no_slice": true}, "text": "Hook may travel 1 extra square. Cannot slice.", "pool": true},
+    {"id": "wesley_tour_driver", "name": "Wesley Tour Driver", "type": "driver", "brand": "wesley", "rarity": "tour", "stars": [2, 2, 3, 1], "effects": [{"slice_extra": 1}], "drawback": {"no_hook": true}, "text": "Slice may travel 1 extra square. Cannot hook.", "pool": true},
+    {"id": "kalloweigh_tour_driver", "name": "Kalloweigh Tour Driver", "type": "driver", "brand": "kalloweigh", "rarity": "tour", "stars": [2, 3, 1, 1], "effects": [{"when": "tee", "scatter": -1}], "drawback": {"range": -1}, "text": "-1 Scatter on tee shots. -1 Range.", "pool": true},
+    {"id": "totalist_tour_driver", "name": "Totalist Tour Driver", "type": "driver", "brand": "totalist", "rarity": "tour", "stars": [2, 2, 1, 2], "effects": [{"when": "target_green", "approach": -1}], "drawback": {"range": -1}, "text": "-1 Approach if the target is on the green. -1 Range.", "pool": true},
+    {"id": "muzina_tour_wood", "name": "Muzina Tour Wood", "type": "wood", "brand": "muzina", "rarity": "tour", "stars": [2, 1, 3, 1], "effects": [{"when": "hook", "scatter": -1}], "drawback": {"no_slice": true}, "text": "-1 Scatter on a declared hook. Cannot slice.", "pool": true},
+    {"id": "wesley_tour_wood", "name": "Wesley Tour Wood", "type": "wood", "brand": "wesley", "rarity": "tour", "stars": [2, 1, 3, 1], "effects": [{"when": "slice", "scatter": -1}], "drawback": {"no_hook": true}, "text": "-1 Scatter on a declared slice. Cannot hook.", "pool": true},
+    {"id": "totalist_tour_wood", "name": "Totalist Tour Wood", "type": "wood", "brand": "totalist", "rarity": "tour", "stars": [2, 2, 1, 2], "effects": [{"when": "target_green", "approach": -1}], "drawback": {"range": -1}, "text": "-1 Approach if the target is on the green. -1 Range.", "pool": true},
+    {"id": "ding_tour_iron", "name": "Ding Tour Iron", "type": "long_iron", "brand": "ding", "rarity": "tour", "stars": [3, 1, 2, 1], "effects": [{"when": "calm", "range": 1}], "drawback": {"scatter": 1}, "text": "+1 Range with no wind. +1 Scatter.", "pool": true},
+    {"id": "totalist_tour_iron", "name": "Totalist Tour Iron", "type": "long_iron", "brand": "totalist", "rarity": "tour", "stars": [1, 2, 1, 3], "effects": [{"when": "target_green", "approach": -1}], "drawback": {"range": -1}, "text": "-1 Approach if the target is on the green. -1 Range.", "pool": true},
+    {"id": "ding_short_iron", "name": "Ding Short Iron", "type": "short_iron", "brand": "ding", "rarity": "tour", "stars": [3, 1, 2, 1], "effects": [{"when": "calm", "range": 1}], "drawback": {"scatter": 1}, "text": "+1 Range with no wind. +1 Scatter.", "pool": true},
+    {"id": "muzina_short_iron", "name": "Muzina Short Iron", "type": "short_iron", "brand": "muzina", "rarity": "tour", "stars": [1, 2, 3, 1], "effects": [{"when": "hook", "tree": -1}], "drawback": {"no_slice": true}, "text": "-1 Tree die on a declared hook. Cannot slice.", "pool": true},
+    {"id": "kalloweigh_short_iron", "name": "Kalloweigh Short Iron", "type": "short_iron", "brand": "kalloweigh", "rarity": "tour", "stars": [1, 3, 1, 2], "effects": [{"when": "rough_or_sand", "scatter": -1}], "drawback": {"no_shape": true}, "text": "-1 Scatter from rough and sand. Cannot hook or slice.", "pool": true},
+    {"id": "ding_tour_wedge", "name": "Ding Tour Wedge", "type": "wedge", "brand": "ding", "rarity": "tour", "stars": [2, 1, 2, 2], "effects": [{"when": "rough", "range": 1}], "drawback": {"scatter": 1}, "text": "+1 Range from rough. +1 Scatter.", "pool": true},
+    {"id": "wesley_tour_wedge", "name": "Wesley Tour Wedge", "type": "wedge", "brand": "wesley", "rarity": "tour", "stars": [1, 2, 3, 1], "effects": [{"when": "slice", "tree": -1}], "drawback": {"no_hook": true}, "text": "-1 Tree die on a declared slice. Cannot hook.", "pool": true},
+    {"id": "kalloweigh_tour_wedge", "name": "Kalloweigh Tour Wedge", "type": "wedge", "brand": "kalloweigh", "rarity": "tour", "stars": [1, 3, 1, 2], "effects": [{"when": "wind", "scatter": -1}], "drawback": {"range": -1}, "text": "-1 Scatter on windy holes. -1 Range.", "pool": true},
+    {"id": "muzina_pro_driver", "name": "Muzina Pro Driver", "type": "driver", "brand": "muzina", "rarity": "pro", "stars": [3, 2, 3, 1], "effects": [{"hook_extra": 1}], "drawback": {"scatter": 1, "no_slice": true}, "text": "Hook may travel 1 extra square. +1 Scatter. Cannot slice.", "pool": true},
+    {"id": "wesley_pro_driver", "name": "Wesley Pro Driver", "type": "driver", "brand": "wesley", "rarity": "pro", "stars": [3, 2, 3, 1], "effects": [{"slice_extra": 1}], "drawback": {"scatter": 1, "no_hook": true}, "text": "Slice may travel 1 extra square. +1 Scatter. Cannot hook.", "pool": true},
+    {"id": "kalloweigh_pro_driver", "name": "Kalloweigh Pro Driver", "type": "driver", "brand": "kalloweigh", "rarity": "pro", "stars": [2, 4, 2, 1], "effects": [{"when": "wind", "scatter": -2}], "drawback": {"when": "calm", "range": -1}, "text": "-2 Scatter on windy holes. -1 Range with no wind.", "pool": true},
+    {"id": "totalist_pro_driver", "name": "Totalist Pro Driver", "type": "driver", "brand": "totalist", "rarity": "pro", "stars": [2, 3, 2, 2], "effects": [{"when": "tee", "approach": -1}], "drawback": {"range": -1}, "text": "-1 Approach on the tee shot. -1 Range.", "pool": true},
+    {"id": "ding_pro_wood", "name": "Ding Pro Wood", "type": "wood", "brand": "ding", "rarity": "pro", "stars": [4, 2, 2, 1], "effects": [{"when": "calm", "range": 1}], "drawback": {"scatter": 2}, "text": "+1 Range with no wind. +2 Scatter.", "pool": true},
+    {"id": "muzina_pro_wood", "name": "Muzina Pro Wood", "type": "wood", "brand": "muzina", "rarity": "pro", "stars": [2, 2, 4, 1], "effects": [{"hook_extra": 1}], "drawback": {"no_slice": true}, "text": "Hook may travel 1 extra square. Cannot slice.", "pool": true},
+    {"id": "totalist_pro_wood", "name": "Totalist Pro Wood", "type": "wood", "brand": "totalist", "rarity": "pro", "stars": [2, 3, 2, 2], "effects": [{"when": "target_green", "approach": -1}], "drawback": {"range": -1}, "text": "-1 Approach if the target is on the green. -1 Range.", "pool": true},
+    {"id": "ding_pro_iron", "name": "Ding Pro Iron", "type": "long_iron", "brand": "ding", "rarity": "pro", "stars": [3, 2, 2, 2], "effects": [{"when": "calm", "range": 1}], "drawback": {"scatter": 1}, "text": "+1 Range with no wind. +1 Scatter.", "pool": true},
+    {"id": "muzina_pro_iron", "name": "Muzina Pro Iron", "type": "long_iron", "brand": "muzina", "rarity": "pro", "stars": [2, 2, 4, 1], "effects": [{"hook_extra": 1}], "drawback": {"no_slice": true}, "text": "Hook may travel 1 extra square. Cannot slice.", "pool": true},
+    {"id": "wesley_pro_iron", "name": "Wesley Pro Iron", "type": "long_iron", "brand": "wesley", "rarity": "pro", "stars": [2, 2, 4, 1], "effects": [{"slice_extra": 1}], "drawback": {"no_hook": true}, "text": "Slice may travel 1 extra square. Cannot hook.", "pool": true},
+    {"id": "ding_pro_short", "name": "Ding Pro Short Iron", "type": "short_iron", "brand": "ding", "rarity": "pro", "stars": [3, 2, 2, 2], "effects": [{"when": "rough", "range": 1}], "drawback": {"scatter": 1}, "text": "+1 Range from rough. +1 Scatter.", "pool": true},
+    {"id": "muzina_pro_short", "name": "Muzina Pro Short Iron", "type": "short_iron", "brand": "muzina", "rarity": "pro", "stars": [2, 2, 4, 1], "effects": [{"when": "hook", "scatter": -1}], "drawback": {"no_slice": true}, "text": "-1 Scatter on a declared hook. Cannot slice.", "pool": true},
+    {"id": "wesley_pro_short", "name": "Wesley Pro Short Iron", "type": "short_iron", "brand": "wesley", "rarity": "pro", "stars": [2, 2, 4, 1], "effects": [{"when": "slice", "scatter": -1}], "drawback": {"no_hook": true}, "text": "-1 Scatter on a declared slice. Cannot hook.", "pool": true},
+    {"id": "kalloweigh_pro_short", "name": "Kalloweigh Pro Short Iron", "type": "short_iron", "brand": "kalloweigh", "rarity": "pro", "stars": [2, 4, 1, 2], "effects": [{"when": "rough_or_sand", "scatter": -2}], "drawback": {"no_shape": true}, "text": "-2 Scatter from rough and sand. Cannot hook or slice.", "pool": true},
+    {"id": "ding_pro_wedge", "name": "Ding Pro Wedge", "type": "wedge", "brand": "ding", "rarity": "pro", "stars": [3, 2, 2, 2], "effects": [{"when": "sand", "range": 1}], "drawback": {"scatter": 1}, "text": "+1 Range from sand. +1 Scatter.", "pool": true},
+    {"id": "muzina_pro_wedge", "name": "Muzina Pro Wedge", "type": "wedge", "brand": "muzina", "rarity": "pro", "stars": [2, 2, 4, 1], "effects": [{"when": "hook", "tree": -1}], "drawback": {"no_slice": true}, "text": "-1 Tree die on a declared hook. Cannot slice.", "pool": true},
+    {"id": "wesley_pro_wedge", "name": "Wesley Pro Wedge", "type": "wedge", "brand": "wesley", "rarity": "pro", "stars": [2, 2, 4, 1], "effects": [{"when": "slice", "tree": -1}], "drawback": {"no_hook": true}, "text": "-1 Tree die on a declared slice. Cannot hook.", "pool": true},
+    {"id": "kalloweigh_pro_wedge", "name": "Kalloweigh Pro Wedge", "type": "wedge", "brand": "kalloweigh", "rarity": "pro", "stars": [1, 4, 2, 2], "effects": [{"sand_as_rough": true}], "drawback": {"range": -1}, "text": "From sand, use rough values. -1 Range.", "pool": true},
+    {"id": "muzina_sig_driver", "name": "Muzina Signature Driver", "type": "driver", "brand": "muzina", "rarity": "signature", "stars": [3, 3, 4, 2], "effects": [{"hook_extra": 1, "when": "hook", "tree": -1}], "drawback": {"scatter": 1, "no_slice": true}, "text": "Extra hook square and -1 Tree on a hook. +1 Scatter. Cannot slice.", "pool": true},
+    {"id": "wesley_sig_driver", "name": "Wesley Signature Driver", "type": "driver", "brand": "wesley", "rarity": "signature", "stars": [3, 3, 4, 2], "effects": [{"slice_extra": 1, "when": "slice", "tree": -1}], "drawback": {"scatter": 1, "no_hook": true}, "text": "Extra slice square and -1 Tree on a slice. +1 Scatter. Cannot hook.", "pool": true},
+    {"id": "kalloweigh_sig_driver", "name": "Kalloweigh Signature Driver", "type": "driver", "brand": "kalloweigh", "rarity": "signature", "stars": [3, 4, 3, 2], "effects": [{"when": "tee", "scatter": -2}, {"when": "wind", "scatter": -1}], "drawback": {"range": -1}, "text": "-2 Scatter on tee shots and -1 more in wind. -1 Range.", "pool": true},
+    {"id": "totalist_sig_driver", "name": "Totalist Signature Driver", "type": "driver", "brand": "totalist", "rarity": "signature", "stars": [3, 3, 2, 4], "effects": [{"when": "target_green", "approach": -1}], "drawback": {"scatter": 1}, "text": "-1 Approach if the target is on the green. +1 Scatter.", "pool": true},
+    {"id": "ding_sig_wood", "name": "Ding Signature Wood", "type": "wood", "brand": "ding", "rarity": "signature", "stars": [4, 3, 3, 2], "effects": [{"when": "calm", "range": 2}], "drawback": {"scatter": 2}, "text": "+2 Range with no wind. +2 Scatter.", "pool": true},
+    {"id": "kalloweigh_sig_wood", "name": "Kalloweigh Signature Wood", "type": "wood", "brand": "kalloweigh", "rarity": "signature", "stars": [3, 4, 2, 3], "effects": [{"when": "wind", "scatter": -2}, {"sand_as_rough": true}], "drawback": {"when": "calm", "range": -1}, "text": "-2 Scatter in wind. Sand uses rough values. -1 Range with no wind.", "pool": true},
+    {"id": "muzina_sig_wood", "name": "Muzina Signature Wood", "type": "wood", "brand": "muzina", "rarity": "signature", "stars": [3, 3, 4, 2], "effects": [{"hook_extra": 1}], "drawback": {"no_slice": true}, "text": "Hook may travel 1 extra square. Cannot slice.", "pool": true},
+    {"id": "wesley_sig_wood", "name": "Wesley Signature Wood", "type": "wood", "brand": "wesley", "rarity": "signature", "stars": [3, 3, 4, 2], "effects": [{"slice_extra": 1}], "drawback": {"no_hook": true}, "text": "Slice may travel 1 extra square. Cannot hook.", "pool": true},
+    {"id": "ding_sig_iron", "name": "Ding Signature Iron", "type": "long_iron", "brand": "ding", "rarity": "signature", "stars": [4, 3, 3, 2], "effects": [{"when": "calm", "range": 1}], "drawback": {"scatter": 2}, "text": "+1 Range with no wind. +2 Scatter.", "pool": true},
+    {"id": "kalloweigh_sig_iron", "name": "Kalloweigh Signature Iron", "type": "long_iron", "brand": "kalloweigh", "rarity": "signature", "stars": [3, 4, 2, 3], "effects": [{"when": "rough_or_sand", "scatter": -2}, {"when": "trees", "tree": -1}], "drawback": {"no_shape": true}, "text": "-2 Scatter from rough and sand, -1 Tree through trees. Cannot hook or slice.", "pool": true},
+    {"id": "muzina_sig_iron", "name": "Muzina Signature Iron", "type": "long_iron", "brand": "muzina", "rarity": "signature", "stars": [3, 3, 4, 2], "effects": [{"hook_extra": 1}], "drawback": {"no_slice": true}, "text": "Hook may travel 1 extra square. Cannot slice.", "pool": true},
+    {"id": "wesley_sig_iron", "name": "Wesley Signature Iron", "type": "long_iron", "brand": "wesley", "rarity": "signature", "stars": [3, 3, 4, 2], "effects": [{"slice_extra": 1}], "drawback": {"no_hook": true}, "text": "Slice may travel 1 extra square. Cannot hook.", "pool": true},
+    {"id": "totalist_sig_iron", "name": "Totalist Signature Iron", "type": "long_iron", "brand": "totalist", "rarity": "signature", "stars": [2, 3, 3, 4], "effects": [{"when": "target_green", "approach": -1}], "drawback": {"range": -1}, "text": "-1 Approach if the target is on the green. -1 Range.", "pool": true},
+    {"id": "ding_sig_short", "name": "Ding Signature Short Iron", "type": "short_iron", "brand": "ding", "rarity": "signature", "stars": [3, 3, 3, 3], "effects": [{"when": "rough", "range": 1}], "drawback": {"scatter": 1}, "text": "+1 Range from rough. +1 Scatter.", "pool": true},
+    {"id": "kalloweigh_sig_short", "name": "Kalloweigh Signature Short Iron", "type": "short_iron", "brand": "kalloweigh", "rarity": "signature", "stars": [2, 4, 3, 3], "effects": [{"when": "wind", "scatter": -2}], "drawback": {"range": -1}, "text": "-2 Scatter in wind. -1 Range.", "pool": true},
+    {"id": "muzina_sig_short", "name": "Muzina Signature Short Iron", "type": "short_iron", "brand": "muzina", "rarity": "signature", "stars": [2, 3, 4, 3], "effects": [{"hook_extra": 1}], "drawback": {"no_slice": true}, "text": "Hook may travel 1 extra square. Cannot slice.", "pool": true},
+    {"id": "wesley_sig_short", "name": "Wesley Signature Short Iron", "type": "short_iron", "brand": "wesley", "rarity": "signature", "stars": [2, 3, 4, 3], "effects": [{"slice_extra": 1}], "drawback": {"no_hook": true}, "text": "Slice may travel 1 extra square. Cannot hook.", "pool": true},
+    {"id": "totalist_sig_short", "name": "Totalist Signature Short Iron", "type": "short_iron", "brand": "totalist", "rarity": "signature", "stars": [2, 3, 3, 4], "effects": [{"when": "target_green", "approach": -1}], "drawback": {"scatter": 1}, "text": "-1 Approach if the target is on the green. +1 Scatter.", "pool": true},
+    {"id": "ding_sig_wedge", "name": "Ding Signature Wedge", "type": "wedge", "brand": "ding", "rarity": "signature", "stars": [3, 3, 3, 3], "effects": [{"when": "sand", "scatter": -1}], "drawback": {"range": -1}, "text": "-1 Scatter from sand. -1 Range.", "pool": true},
+    {"id": "muzina_sig_wedge", "name": "Muzina Signature Wedge", "type": "wedge", "brand": "muzina", "rarity": "signature", "stars": [2, 3, 4, 3], "effects": [{"when": "hook", "approach": -1}], "drawback": {"no_slice": true}, "text": "-1 Approach on a declared hook. Cannot slice.", "pool": true},
+    {"id": "wesley_sig_wedge", "name": "Wesley Signature Wedge", "type": "wedge", "brand": "wesley", "rarity": "signature", "stars": [2, 3, 4, 3], "effects": [{"when": "slice", "approach": -1}], "drawback": {"no_hook": true}, "text": "-1 Approach on a declared slice. Cannot hook.", "pool": true},
+    {"id": "kalloweigh_sig_wedge", "name": "Kalloweigh Signature Wedge", "type": "wedge", "brand": "kalloweigh", "rarity": "signature", "stars": [2, 4, 3, 3], "effects": [{"sand_as_rough": true}, {"when": "wind", "scatter": -1}], "drawback": {"range": -1}, "text": "Sand uses rough values. -1 Scatter in wind. -1 Range.", "pool": true},
+    {"id": "founders_wedge", "name": "Founders Wedge", "type": "wedge", "brand": "totalist", "rarity": "pro", "stars": [2, 3, 2, 3], "effects": [{"fringe_two_putt": true}], "drawback": {"scatter": 1}, "text": "Fringe putts start at 2-putt. +1 Scatter.", "pool": true, "unlock_reputation": 40}
+  ],
+  "balls": [
+    {"id": "ding_long_flight", "name": "Ding Long-Flight Ball", "brand": "ding", "price": 60, "text": "+2 Range on Driver and Wood. +1 Scatter on every shot."},
+    {"id": "kalloweigh_low_drift", "name": "Kalloweigh Low-Drift Ball", "brand": "kalloweigh", "price": 100, "text": "-3 Scatter on windy holes, or -1 Scatter with no wind."},
+    {"id": "totalist_soft", "name": "Totalist Soft Ball", "brand": "totalist", "price": 120, "text": "-1 Approach die on the first approach. +1 Scatter from sand."}
+  ],
+  "accessories": [
+    {"id": "firm_grip_glove", "name": "Firm-Grip Glove", "slot": "glove", "price": 200, "text": "-2 Scatter from rough and tree squares."},
+    {"id": "sand_glove", "name": "Sand Glove", "slot": "glove", "price": 150, "text": "The first sand shot each hole uses rough Range and Scatter."},
+    {"id": "spiked_shoes", "name": "Spiked Shoes", "slot": "other", "price": 150, "text": "Reduce rough and sand Range penalty by 2, without exceeding smooth Range."},
+    {"id": "putting_visor", "name": "Putting Visor", "slot": "other", "price": 250, "text": "+1 to the first putting roll on each hole."}
+  ],
+  "caddies": [
+    {"id": "local_forecaster", "name": "Local Forecaster", "fee": 0, "text": "Reveals the next hole's weather at the start of the current hole."},
+    {"id": "steady_veteran", "name": "Steady Veteran", "fee": 0, "text": "Locks the lineup for each full round. -1 Scatter on every shot and +$100 for making the cut."},
+    {"id": "practice_partner", "name": "Practice Partner", "fee": 0, "text": "Once per act, use one Practice Range service for half price."},
+    {"id": "bag_rat", "name": "Bag Rat", "fee": 150, "text": "Once per event, swap one lineup club even if the lineup is locked. The swap lasts for that hole only."}
+  ],
+  "consumables": [
+    {"id": "mulligan", "name": "Mulligan", "price": 200, "text": "After a field shot, cancel it and any penalty, restore a lost special ball, and replay from the same spot."},
+    {"id": "provisional_ball", "name": "Provisional Ball", "price": 100, "text": "When a shot goes into water or out of bounds, cancel the penalty and keep the special ball. You still reshoot."},
+    {"id": "rain_check", "name": "Rain Check", "price": 80, "text": "Before the first shot of a hole, ignore wind for that hole."},
+    {"id": "club_polish", "name": "Club Polish", "price": 100, "text": "Before a shot, roll 2 fewer Scatter dice on that shot."}
+  ],
+  "sponsors": [
+    {"id": "ding_power", "name": "Ding Power Deal", "sign_money": 150, "text": "Finish top 3 with at least 2 Ding clubs in the lineup on every hole: choose 2 Ding clubs."},
+    {"id": "kalloweigh_accuracy", "name": "Kalloweigh Accuracy Deal", "sign_money": 0, "text": "Make the cut with no water or OB penalties: $250 and 2 Low-Drift Balls."},
+    {"id": "totalist_greens", "name": "Totalist Greens Deal", "sign_money": 0, "text": "Finish under par: $300. Each missed cut costs $100."},
+    {"id": "indie_store", "name": "Independent Equipment Store", "sign_money": 0, "text": "$100 after every completed event, but prize money is reduced by 10%."}
+  ],
+  "events": [
+    {"id": "club_fitting", "name": "Club fitting", "text": "A fitter offers a free tune, or you can walk away with $50.", "choices": [{"id": "tune", "label": "Take the free tune"}, {"id": "cash", "label": "Take $50"}]},
+    {"id": "lost_club", "name": "Lost club", "text": "A club is missing from the travel bag. Pay $80 to replace it, or drop a non-essential club.", "choices": [{"id": "pay", "label": "Pay $80"}, {"id": "drop", "label": "Drop a spare club"}]},
+    {"id": "rain_practice", "name": "Rainy practice round", "text": "Practice in the rain. Gain a Rain Check, or risk a strike for a Pro club.", "choices": [{"id": "safe", "label": "Take a Rain Check"}, {"id": "risk", "label": "Risk a strike for a Pro club"}]}
+  ],
+  "tour_conditions": [
+    {"id": "locked_round", "name": "Locked lineup", "text": "Lock one lineup for the full round."},
+    {"id": "wind_every_hole", "name": "Wind on every hole", "text": "Calm weather cards are redrawn as wind."},
+    {"id": "rain", "name": "Rain", "text": "+1 Scatter die from rough."},
+    {"id": "firm_greens", "name": "Firm greens", "text": "+1 Approach die."}
+  ],
+  "tour_levels": [
+    {"level": 1, "text": "Standard tour."},
+    {"level": 2, "text": "Start with 2 strikes.", "starting_strikes": 2},
+    {"level": 3, "text": "Shop prices are 20% higher.", "shop_markup": 0.2},
+    {"level": 4, "text": "Act 1 cut is top 4.", "act1_cut": 4}
+  ],
+  "unlocks": [
+    {"id": "founders_wedge", "name": "Founders Wedge", "cost": 40, "text": "Adds Founders Wedge to the reward pool."},
+    {"id": "bag_marker_gold", "name": "Gold ball marker", "cost": 25, "text": "Cosmetic gold ball marker for tour play."}
+  ],
+  "reputation": {"make_cut": 10, "win_event": 25, "finish_season": 15, "win_championship": 50}
+}

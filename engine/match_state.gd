@@ -19,6 +19,10 @@ var log_lines: Array = []
 var pending_shot: Dictionary = {}
 var awaiting_fringe: bool = false
 var awaiting_deadeye: bool = false
+var campaign = null
+var mulligan_snapshot: Dictionary = {}
+var last_shot_request: Dictionary = {}
+var last_shot_lost_ball: bool = false
 
 
 func _init(p_config: HgRulesConfig = null, p_seed: int = 1) -> void:
@@ -36,8 +40,12 @@ func start_match(golfers: Array, hole: HgGridMap, tee_colors: Array = []) -> Dic
 		return {"ok": false, "error": "Choose between 1 and 8 golfers."}
 	grid = hole
 	engine = HgShotEngine.new(config, grid, rng)
+	if campaign != null:
+		engine.campaign = campaign
 	players.clear()
 	weather = _draw_weather()
+	if campaign != null:
+		weather = campaign.effective_weather(weather)
 	for i in range(golfers.size()):
 		var golfer: HgGolfer = golfers[i]
 		var color := "pink"
@@ -92,7 +100,7 @@ func preview_shot(request: Dictionary) -> Dictionary:
 	var player := current()
 	if phase != "field" or player.get("putting", false) or player.get("holed", false):
 		return {"ok": false, "error": "No field shot is available."}
-	return engine.preview(player["golfer"], player["ball"], request, weather)
+	return engine.preview(player["golfer"], player["ball"], request, _shot_weather())
 
 
 func commit_shot(request: Dictionary) -> Dictionary:
@@ -100,8 +108,13 @@ func commit_shot(request: Dictionary) -> Dictionary:
 	var plan := preview_shot(request)
 	if not plan.get("ok", false):
 		return plan
+	_store_mulligan_snapshot(player)
+	last_shot_request = request.duplicate(true)
+	last_shot_lost_ball = false
 	player["strokes"] = int(player["strokes"]) + 1
-	var result := engine.resolve(player["golfer"], player["ball"], request, weather)
+	var committed := request.duplicate(true)
+	committed["commit"] = true
+	var result := engine.resolve(player["golfer"], player["ball"], committed, _shot_weather())
 	result["strokes"] = player["strokes"]
 	_log_shot(player, result)
 	if result.get("needs_deadeye", false):
@@ -139,8 +152,11 @@ func declare_fringe_putt(accept: bool) -> Dictionary:
 	awaiting_fringe = false
 	if accept:
 		player["putting"] = true
-		player["putt_distance"] = 3
-		_log_line("%s declares a fringe putt from 3-putt distance." % player["golfer"].golfer_name)
+		var fringe_distance := 3
+		if campaign != null:
+			fringe_distance = campaign.fringe_distance("wedge")
+		player["putt_distance"] = fringe_distance
+		_log_line("%s declares a fringe putt from %d-putt distance." % [player["golfer"].golfer_name, fringe_distance])
 		_advance_after_field_action()
 	else:
 		_log_line("%s plays on from the fringe." % player["golfer"].golfer_name)
@@ -161,6 +177,21 @@ func putt(skip_two: bool = false) -> Dictionary:
 	else:
 		var roll := HgDice.roll_d20(rng)
 		outcome = HgPutting.resolve(distance, roll, player["golfer"].ability == "closer", config)
+		if campaign != null:
+			var bonus: int = campaign.putting_bonus(distance)
+			if bonus != 0:
+				outcome = HgPutting.resolve(distance, mini(20, roll + bonus), player["golfer"].ability == "closer", config)
+				outcome["roll"] = roll
+				outcome["campaign_bonus"] = bonus
+			campaign.mark_putt()
+			if not outcome.get("holed", false) and campaign.bag != null and campaign.bag.has_bonus("totalist_4") and campaign.can_use_once("totalist_putt") and bool(campaign.shot_flags.get("putt_reroll", false)):
+				var reroll := HgDice.roll_d20(rng)
+				var second := HgPutting.resolve(distance, mini(20, reroll + campaign.putting_bonus(distance)), player["golfer"].ability == "closer", config)
+				if bool(second.get("holed", false)) or int(second.get("to", 3)) < int(outcome.get("to", 3)):
+					outcome = second
+					outcome["roll"] = reroll
+				campaign.hole_flags["totalist_putt"] = true
+				campaign.shot_flags["putt_reroll"] = false
 	player["strokes"] = int(player["strokes"]) + 1
 	player["putt_distance"] = int(outcome["to"])
 	if outcome["holed"]:
@@ -208,6 +239,15 @@ func leaders() -> Array:
 
 func _apply_shot_result(player: Dictionary, result: Dictionary) -> Dictionary:
 	if result.get("outcome", "") == "ob":
+		last_shot_lost_ball = true
+		if campaign != null and str(campaign.pending_consumable) == "provisional_ball":
+			player["ball"] = result["ball"]
+			result["penalty"] = 0
+			result["summary"] = "Provisional ball: no penalty stroke. Reshoot from the original space."
+			result["strokes"] = player["strokes"]
+			last_shot_lost_ball = false
+			campaign.pending_consumable = ""
+			return result
 		player["penalties"] = int(player["penalties"]) + 1
 		player["strokes"] = int(player["strokes"]) + 1
 		player["ball"] = result["ball"]
@@ -341,3 +381,42 @@ func _log_shot(player: Dictionary, result: Dictionary) -> void:
 
 func _log_line(text: String) -> void:
 	log_lines.append(text)
+
+
+func _shot_weather() -> String:
+	if campaign != null:
+		return campaign.effective_weather(weather)
+	return weather
+
+
+func _store_mulligan_snapshot(player: Dictionary) -> void:
+	mulligan_snapshot = {
+		"ball": player["ball"],
+		"strokes": player["strokes"],
+		"penalties": player["penalties"],
+		"putting": player["putting"],
+		"putt_distance": player["putt_distance"],
+		"holed": player["holed"],
+		"phase": phase,
+		"lost_ball": last_shot_lost_ball,
+	}
+
+
+func use_mulligan() -> Dictionary:
+	if mulligan_snapshot.is_empty():
+		return {"ok": false, "error": "No shot to replay."}
+	var player := current()
+	player["ball"] = mulligan_snapshot["ball"]
+	player["strokes"] = mulligan_snapshot["strokes"]
+	player["penalties"] = mulligan_snapshot["penalties"]
+	player["putting"] = mulligan_snapshot["putting"]
+	player["putt_distance"] = mulligan_snapshot["putt_distance"]
+	player["holed"] = mulligan_snapshot["holed"]
+	phase = "field"
+	awaiting_fringe = false
+	awaiting_deadeye = false
+	pending_shot = {}
+	last_shot_lost_ball = false
+	mulligan_snapshot = {}
+	_log_line("%s takes a Mulligan and replays the shot." % player["golfer"].golfer_name)
+	return {"ok": true}
