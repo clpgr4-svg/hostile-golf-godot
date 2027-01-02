@@ -424,17 +424,112 @@ static func save_courses(courses: Array, path: String = COURSES_PATH) -> bool:
 	return true
 
 
+static func default_weather_profile() -> Dictionary:
+	return {
+		"mode": "deck",
+		"deck": ["calm", "calm", "calm", "calm", "north", "south", "west", "east"],
+		"independent": {
+			"calm": 0.5,
+			"north": 0.125,
+			"south": 0.125,
+			"west": 0.125,
+			"east": 0.125,
+		},
+		"theme": "",
+	}
+
+
+static func theme_weather_profile(theme: String) -> Dictionary:
+	var profile := default_weather_profile()
+	profile["theme"] = theme
+	match theme:
+		"wetlands":
+			profile["deck"] = ["calm", "calm", "calm", "south", "south", "west", "east", "north"]
+			profile["independent"] = {"calm": 0.4, "north": 0.1, "south": 0.25, "west": 0.15, "east": 0.1}
+		"dunes":
+			profile["deck"] = ["calm", "calm", "west", "west", "east", "east", "north", "south"]
+			profile["independent"] = {"calm": 0.25, "north": 0.15, "south": 0.15, "west": 0.25, "east": 0.2}
+		"quarry":
+			profile["deck"] = ["calm", "calm", "calm", "north", "north", "south", "west", "east"]
+			profile["independent"] = {"calm": 0.35, "north": 0.25, "south": 0.15, "west": 0.15, "east": 0.1}
+		"monsters":
+			profile["deck"] = ["calm", "north", "north", "south", "south", "west", "east", "east"]
+			profile["independent"] = {"calm": 0.15, "north": 0.25, "south": 0.2, "west": 0.2, "east": 0.2}
+		_:
+			profile["theme"] = "parkland" if theme == "" or theme == "parkland" else theme
+	return profile
+
+
+static func normalize_weather_profile(profile: Variant) -> Dictionary:
+	var out := default_weather_profile()
+	if typeof(profile) != TYPE_DICTIONARY:
+		return out
+	var source: Dictionary = profile
+	var mode := str(source.get("mode", "deck"))
+	out["mode"] = "independent" if mode == "independent" else "deck"
+	out["theme"] = str(source.get("theme", ""))
+	var deck: Array = []
+	for card in source.get("deck", out["deck"]):
+		var weather := str(card)
+		if weather == "calm" or weather == "north" or weather == "south" or weather == "west" or weather == "east":
+			deck.append(weather)
+	if deck.is_empty():
+		deck = out["deck"].duplicate()
+	out["deck"] = deck
+	var independent: Dictionary = out["independent"].duplicate()
+	var raw_independent = source.get("independent", {})
+	if typeof(raw_independent) == TYPE_DICTIONARY:
+		for key in ["calm", "north", "south", "west", "east"]:
+			if raw_independent.has(key):
+				independent[key] = maxf(0.0, float(raw_independent[key]))
+	out["independent"] = independent
+	return out
+
+
+static func draw_weather(profile: Dictionary, rng: HgRng) -> String:
+	var normalized := normalize_weather_profile(profile)
+	if str(normalized.get("mode", "deck")) == "independent":
+		var table: Dictionary = normalized.get("independent", {})
+		var total := 0.0
+		for key in ["calm", "north", "south", "west", "east"]:
+			total += float(table.get(key, 0.0))
+		if total <= 0.0:
+			return "calm"
+		var roll := rng.randf() * total
+		var cursor := 0.0
+		for key in ["calm", "north", "south", "west", "east"]:
+			var weight := float(table.get(key, 0.0))
+			if weight <= 0.0:
+				continue
+			cursor += weight
+			if roll <= cursor:
+				return key
+		return "calm"
+	var deck: Array = normalized.get("deck", ["calm"])
+	if deck.is_empty():
+		return "calm"
+	return str(deck[rng.randi_range(0, deck.size() - 1)])
+
+
 static func normalize_course(course: Dictionary) -> Dictionary:
 	var holes: Array = []
 	for hole_id in course.get("holes", []):
 		holes.append(str(hole_id))
-	return {
+	var out := {
 		"id": str(course.get("id", _new_id("course"))),
 		"name": str(course.get("name", "Untitled Map")),
 		"kind": str(course.get("kind", "map")),
 		"holes": holes,
 		"custom": true,
+		"weather_profile": normalize_weather_profile(course.get("weather_profile", default_weather_profile())),
 	}
+	if course.has("generator"):
+		out["generator"] = course.get("generator")
+	if course.has("theme"):
+		out["theme"] = str(course.get("theme", ""))
+	if course.has("board"):
+		out["board"] = course.get("board")
+	return out
 
 
 static func blank_course(kind: String = "map") -> Dictionary:
@@ -445,6 +540,7 @@ static func blank_course(kind: String = "map") -> Dictionary:
 		"kind": course_kind,
 		"holes": [],
 		"custom": true,
+		"weather_profile": default_weather_profile(),
 	}
 
 

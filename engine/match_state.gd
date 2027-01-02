@@ -14,6 +14,7 @@ var current_index: int = 0
 var phase: String = "setup"
 var weather: String = "calm"
 var weather_deck: Array = []
+var weather_profile: Dictionary = {}
 var hole_number: int = 1
 var log_lines: Array = []
 var pending_shot: Dictionary = {}
@@ -43,6 +44,8 @@ func start_match(golfers: Array, hole: HgGridMap, tee_colors: Array = []) -> Dic
 	if campaign != null:
 		engine.campaign = campaign
 	players.clear()
+	if hole != null and hole.raw.has("weather_profile"):
+		weather_profile = HgMapBuilder.normalize_weather_profile(hole.raw.get("weather_profile"))
 	weather = _draw_weather()
 	if campaign != null:
 		weather = campaign.effective_weather(weather)
@@ -354,18 +357,33 @@ func _tee_for(_golfer: HgGolfer, color: String, score_to_par: int) -> Dictionary
 
 
 func _refill_weather_deck() -> void:
-	weather_deck = config.get_value("weather_deck", ["calm"]).duplicate()
+	if not weather_profile.is_empty():
+		weather_deck = HgMapBuilder.normalize_weather_profile(weather_profile).get("deck", ["calm"]).duplicate()
+	else:
+		weather_deck = config.get_value("weather_deck", ["calm"]).duplicate()
 	rng.shuffle(weather_deck)
 
 
 func _draw_weather() -> String:
 	var mode := str(config.get_value("weather_mode", "deck"))
+	var table: Dictionary = config.get_value("weather_independent", {})
+	if not weather_profile.is_empty():
+		var profile := HgMapBuilder.normalize_weather_profile(weather_profile)
+		mode = str(profile.get("mode", "deck"))
+		table = profile.get("independent", table)
 	if mode == "independent":
-		var table: Dictionary = config.get_value("weather_independent", {})
 		var pick := rng.randf()
 		var cursor := 0.0
+		var total := 0.0
 		for key in ["calm", "north", "south", "west", "east"]:
-			cursor += float(table.get(key, 0.0))
+			total += float(table.get(key, 0.0))
+		if total > 0.0 and not weather_profile.is_empty():
+			pick *= total
+		for key in ["calm", "north", "south", "west", "east"]:
+			var weight := float(table.get(key, 0.0))
+			if weight <= 0.0:
+				continue
+			cursor += weight
 			if pick <= cursor:
 				return key
 		return "calm"

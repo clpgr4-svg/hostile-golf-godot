@@ -45,6 +45,7 @@ func _init() -> void:
 	_test_tree_rough_and_layers()
 	_test_rock_docs_have_no_bounce_cap()
 	_test_fringe_terrain_and_course_boards()
+	_test_course_weather_profiles()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -1615,4 +1616,39 @@ func _test_fringe_terrain_and_course_boards() -> void:
 	_ok(own.get("ok", false), "a shot that stays on the active hole is legal")
 	var to_green := engine.plan_only(_colton(), Vector2i(6, 1), {"club": "wedge", "target_x": 7, "target_y": 1, "shape": "straight", "shape_spaces": 0}, "calm")
 	_ok(to_green.get("ok", false), "a shot may finish on another hole's green")
+
+
+func _test_course_weather_profiles() -> void:
+	var profile := HgMapBuilder.theme_weather_profile("dunes")
+	_ok(str(profile.get("theme", "")) == "dunes", "dunes theme sets a course weather profile")
+	_ok(profile.get("deck", []).size() == 8, "theme weather keeps an 8-card deck")
+	var course := HgMapBuilder.blank_course("course")
+	course["id"] = "test_weather_course"
+	course["name"] = "Weather Course"
+	course["holes"] = ["origin"]
+	course["weather_profile"] = profile
+	var path := "user://test_weather_courses.json"
+	_ok(HgMapBuilder.upsert_course(course, path), "course weather saves with the course")
+	var loaded := HgMapBuilder.load_courses(path)
+	_ok(loaded.size() == 1, "saved weather course loads")
+	var saved: Dictionary = loaded[0].get("weather_profile", {})
+	_ok(str(saved.get("theme", "")) == "dunes", "loaded course keeps the weather theme")
+	_ok(saved.get("deck", []) == profile.get("deck", []), "loaded course keeps the weather deck")
+	var rng := HgRng.new(11)
+	var drawn := HgMapBuilder.draw_weather(saved, rng)
+	_ok(drawn == "calm" or drawn == "north" or drawn == "south" or drawn == "west" or drawn == "east", "course weather draws a legal card")
+	var hole := HgMapBuilder.blank_hole(8, 6, "F")
+	hole["weather_profile"] = {
+		"mode": "independent",
+		"independent": {"calm": 0.0, "north": 1.0, "south": 0.0, "west": 0.0, "east": 0.0},
+	}
+	HgMapBuilder.set_cell(hole, Vector2i(1, 1), "P")
+	HgMapBuilder.set_cell(hole, Vector2i(6, 4), "G")
+	var grid := HgGridMap.new()
+	grid.apply_dict(hole)
+	var match_state := HgMatchState.new(_config(), 3)
+	var started := match_state.start_solo(_colton(), grid, "pink")
+	_ok(started.get("ok", false) and match_state.weather == "north", "a hole weather profile can force the opening weather")
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 

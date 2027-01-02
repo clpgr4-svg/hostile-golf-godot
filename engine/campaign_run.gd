@@ -359,11 +359,12 @@ func start_tournament(node: Dictionary) -> Dictionary:
 func _prepare_hole() -> void:
 	var tour: Dictionary = data["tournament"]
 	var hole_info: Dictionary = tour["holes"][int(tour["hole_index"])]
-	var weather := _draw_weather(str(tour.get("node", {}).get("condition", "")))
+	var weather := _draw_weather(str(tour.get("node", {}).get("condition", "")), hole_info)
 	tour["weather"] = weather
 	tour["next_weather"] = ""
 	if str(data.get("caddie", "")) == "local_forecaster" and int(tour["hole_index"]) + 1 < tour["holes"].size():
-		tour["next_weather"] = _peek_weather(str(tour.get("node", {}).get("condition", "")))
+		var next_info: Dictionary = tour["holes"][int(tour["hole_index"]) + 1]
+		tour["next_weather"] = _peek_weather(str(tour.get("node", {}).get("condition", "")), next_info)
 	tour["lineup_changed"] = false
 	tour["phase"] = "prehole"
 	data["tournament"] = tour
@@ -1057,16 +1058,22 @@ func _event_holes(count: int) -> Array:
 	return holes
 
 
-func _draw_weather(condition: String) -> String:
-	var deck := ["calm", "calm", "calm", "calm", "north", "south", "west", "east"]
-	var weather := str(deck[rng.randi_range(0, deck.size() - 1)])
+func _draw_weather(condition: String, hole_info: Dictionary = {}) -> String:
+	var profile := HgMapBuilder.default_weather_profile()
+	if hole_info.has("weather_profile"):
+		profile = HgMapBuilder.normalize_weather_profile(hole_info.get("weather_profile"))
+	elif str(hole_info.get("path", "")) != "":
+		var hole := HgMapBuilder.load_hole_file(str(hole_info.get("path", "")))
+		if hole.has("weather_profile"):
+			profile = HgMapBuilder.normalize_weather_profile(hole.get("weather_profile"))
+	var weather := HgMapBuilder.draw_weather(profile, rng)
 	if condition == "wind_every_hole" and weather == "calm":
 		weather = str(["north", "south", "west", "east"][rng.randi_range(0, 3)])
 	return weather
 
 
-func _peek_weather(condition: String) -> String:
-	return _draw_weather(condition)
+func _peek_weather(condition: String, hole_info: Dictionary = {}) -> String:
+	return _draw_weather(condition, hole_info)
 
 
 func _shop_offers() -> Dictionary:

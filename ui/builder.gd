@@ -53,6 +53,9 @@ var offset_x: SpinBox
 var offset_y: SpinBox
 var scale_spin: SpinBox
 var file_dialog: FileDialog
+var weather_mode: OptionButton
+var weather_theme: OptionButton
+var weather_spins: Dictionary = {}
 
 
 func _ready() -> void:
@@ -287,6 +290,21 @@ func _build_ui() -> void:
 	right.add_child(course_holes)
 	right.add_child(_button("Save map/course", _save_course))
 	right.add_child(_button("Delete map/course", _delete_course))
+
+	right.add_child(_label("Course weather"))
+	weather_mode = OptionButton.new()
+	weather_mode.add_item("Deck")
+	weather_mode.add_item("Independent")
+	right.add_child(weather_mode)
+	weather_theme = OptionButton.new()
+	for theme_name in ["Custom", "Parkland", "Wetlands", "Dunes", "Quarry", "Monsters"]:
+		weather_theme.add_item(theme_name)
+	weather_theme.item_selected.connect(_on_weather_theme)
+	right.add_child(weather_theme)
+	for key in ["calm", "north", "south", "west", "east"]:
+		var spin := _spin(0, 12, 1 if key != "calm" else 4, key.capitalize() + " ")
+		weather_spins[key] = spin
+		right.add_child(spin)
 
 	file_dialog = FileDialog.new()
 	file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
@@ -697,6 +715,7 @@ func _new_course(kind: String) -> void:
 	course = HgMapBuilder.blank_course(kind)
 	course_name.text = str(course["name"])
 	course_kind.select(1 if kind == "course" else 0)
+	_load_weather_form()
 	_refresh_course_holes()
 	status_label.text = "New %s. Add holes, then save." % kind
 
@@ -710,6 +729,7 @@ func _on_course_selected(index: int) -> void:
 			course = item
 			course_name.text = str(course.get("name", ""))
 			course_kind.select(1 if str(course.get("kind", "")) == "course" else 0)
+			_load_weather_form()
 			_refresh_course_holes()
 			return
 
@@ -767,6 +787,7 @@ func _save_course() -> void:
 		_new_course("map")
 	course["name"] = course_name.text
 	course["kind"] = "course" if course_kind.selected == 1 else "map"
+	course["weather_profile"] = _weather_from_form()
 	var check := HgMapBuilder.validate_course(course, HgMapBuilder.holes_by_id())
 	if not HgMapBuilder.upsert_course(course):
 		status_label.text = "Could not save the map or course."
@@ -782,6 +803,66 @@ func _delete_course() -> void:
 	course = {}
 	_refresh_lists()
 	status_label.text = "Deleted map or course."
+
+
+func _on_weather_theme(index: int) -> void:
+	if index <= 0:
+		return
+	var themes := ["", "parkland", "wetlands", "dunes", "quarry", "monsters"]
+	var profile := HgMapBuilder.theme_weather_profile(str(themes[index]))
+	_apply_weather_profile(profile)
+
+
+func _load_weather_form() -> void:
+	if weather_mode == null:
+		return
+	var profile := HgMapBuilder.normalize_weather_profile(course.get("weather_profile", HgMapBuilder.default_weather_profile()))
+	_apply_weather_profile(profile)
+
+
+func _apply_weather_profile(profile: Dictionary) -> void:
+	weather_mode.select(1 if str(profile.get("mode", "deck")) == "independent" else 0)
+	var theme := str(profile.get("theme", ""))
+	var themes := ["", "parkland", "wetlands", "dunes", "quarry", "monsters"]
+	var theme_index := themes.find(theme)
+	weather_theme.select(theme_index if theme_index >= 0 else 0)
+	var counts := {"calm": 0, "north": 0, "south": 0, "west": 0, "east": 0}
+	if str(profile.get("mode", "deck")) == "independent":
+		var table: Dictionary = profile.get("independent", {})
+		for key in counts.keys():
+			counts[key] = int(round(float(table.get(key, 0.0)) * 8.0))
+	else:
+		for card in profile.get("deck", []):
+			if counts.has(str(card)):
+				counts[str(card)] = int(counts[str(card)]) + 1
+	for key in weather_spins.keys():
+		weather_spins[key].set_value_no_signal(int(counts.get(key, 0)))
+
+
+func _weather_from_form() -> Dictionary:
+	var profile := HgMapBuilder.default_weather_profile()
+	profile["mode"] = "independent" if weather_mode != null and weather_mode.selected == 1 else "deck"
+	var themes := ["", "parkland", "wetlands", "dunes", "quarry", "monsters"]
+	if weather_theme != null and weather_theme.selected >= 0 and weather_theme.selected < themes.size():
+		profile["theme"] = str(themes[weather_theme.selected])
+	var deck: Array = []
+	var independent := {}
+	var total := 0
+	for key in ["calm", "north", "south", "west", "east"]:
+		var count := int(weather_spins[key].value) if weather_spins.has(key) else 0
+		total += count
+		independent[key] = float(count)
+		for _i in range(count):
+			deck.append(key)
+	if deck.is_empty():
+		deck = ["calm"]
+		total = 1
+		independent["calm"] = 1.0
+	profile["deck"] = deck
+	for key in independent.keys():
+		independent[key] = float(independent[key]) / float(total)
+	profile["independent"] = independent
+	return HgMapBuilder.normalize_weather_profile(profile)
 
 
 func _load_underlay(path: String) -> void:
