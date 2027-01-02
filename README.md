@@ -49,6 +49,10 @@ Ability sponsorship unlocks at the Pawn qualifier, Q-Skull, the Act 1 opening ev
 
 Only Origin A hole 1 is digitized. The tour reuses that hole until more official holes are added. Custom holes and courses from the map builder are included in the rotation when they exist. Generated event courses are added beside that curated rotation.
 
+## Animations
+
+Play draws placeholder swing, flight, landing, bounce, putt, and dice motion from the already resolved shot. Speed can be 0.5x, 1x, 2x, or instant. Reduce motion freezes tree sway, water shimmer, and the pin flag. Space or a map click skips the current shot animation. Open **Animation Playground** from the menu or press F8 to fire any shot or landing on a test hole, drag the timing sliders, and replay. Leave `sprites` paths in `data/animation_config.json` empty until sprite sheets exist; `HgPlaceholderArt` will use a sheet as soon as a path is set.
+
 ## Play the included hole
 
 1. Choose a golfer, or create a custom golfer.
@@ -81,6 +85,11 @@ Only Origin A hole 1 is digitized. The tour reuses that hole until more official
 - `engine/hole_generator.gd`, `engine/course_generator.gd`, `engine/hole_qc.gd`, and `engine/course_gen_seed.gd` — seeded course generation and QC.
 - `docs/course_generator_design.md` — approved generator design.
 - `ui/creator.gd` and `scenes/creator.tscn` — player creator screen.
+- `data/animation_config.json` — presentation timings, arc heights, easing, colors, and optional sprite-sheet paths.
+- `ui/shot_animator.gd`, `ui/shot_timeline.gd`, `ui/placeholder_art.gd` — shot playback from resolved results. Game logic and RNG stay untouched.
+- `ui/ambient_animator.gd` and `shaders/water_shimmer.gdshader` — tree sway, water shimmer, and pin flutter.
+- `ui/playground.gd` and `scenes/playground.tscn` — Animation Playground for firing canned shots and tweaking timings.
+- `ui/animation_settings.gd` — persists speed and reduce-motion in `user://animation_settings.json`.
 - `tools/import_golfers.py` — rebuilds `data/golfers.json` from `data/source/player_cards.xlsx`.
 - `tools/digitize_origin_a.py` — rebuilds the hole grid from `data/source/origin_a_map.png`.
 - `tests/run_tests.gd` — headless test runner.

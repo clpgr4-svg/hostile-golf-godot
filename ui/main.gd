@@ -34,10 +34,24 @@ var info: RichTextLabel
 var log_label: RichTextLabel
 var score_label: Label
 var odds_label: Label
+var anim_config: HgAnimationConfig
+var anim_settings: HgAnimationSettings
+var animator: HgShotAnimator
+var ambient: HgAmbientAnimator
+var water_layer: HgWaterLayer
+var anim_overlay: HgAnimOverlay
+var speed_box: OptionButton
+var reduce_box: CheckBox
+var pending_deadeye_anim: bool = false
 
 
 func _ready() -> void:
 	roster = HgPlayerCreator.load_all_golfers()
+	anim_config = HgAnimationConfig.new()
+	anim_settings = HgAnimationSettings.new()
+	animator = HgShotAnimator.new(anim_config, anim_settings)
+	ambient = HgAmbientAnimator.new(anim_config)
+	ambient.reduce_motion = anim_settings.reduce_motion
 	_build_ui()
 	if OS.get_environment("HG_OPEN_CREATOR") == "1":
 		get_tree().change_scene_to_file("res://scenes/creator.tscn")
@@ -47,6 +61,9 @@ func _ready() -> void:
 		return
 	if OS.get_environment("HG_OPEN_TOUR") == "1":
 		get_tree().change_scene_to_file("res://scenes/tour.tscn")
+		return
+	if OS.get_environment("HG_OPEN_PLAYGROUND") == "1":
+		get_tree().change_scene_to_file("res://scenes/playground.tscn")
 		return
 	if HgCampaignRun.pending_play and HgCampaignRun.active != null:
 		_start_tour_hole()
@@ -169,6 +186,40 @@ func _build_ui() -> void:
 	)
 	panel.add_child(builder_button)
 
+	var playground_button := Button.new()
+	playground_button.text = "Animation Playground"
+	playground_button.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes/playground.tscn")
+	)
+	panel.add_child(playground_button)
+
+	speed_box = OptionButton.new()
+	for speed_id in HgAnimationSettings.SPEEDS:
+		speed_box.add_item("Animation %s" % speed_id)
+		if speed_id == anim_settings.speed:
+			speed_box.select(speed_box.item_count - 1)
+	speed_box.item_selected.connect(func(index: int) -> void:
+		anim_settings.set_speed(HgAnimationSettings.SPEEDS[index])
+	)
+	panel.add_child(speed_box)
+
+	reduce_box = CheckBox.new()
+	reduce_box.text = "Reduce motion"
+	reduce_box.button_pressed = anim_settings.reduce_motion
+	reduce_box.toggled.connect(func(pressed: bool) -> void:
+		anim_settings.set_reduce_motion(pressed)
+		if ambient != null:
+			ambient.reduce_motion = pressed
+		if water_layer != null:
+			water_layer.set_reduce_motion(pressed)
+	)
+	panel.add_child(reduce_box)
+
+	var skip_hint := Label.new()
+	skip_hint.text = "Space or click the map to skip a shot animation. F8 opens the playground."
+	skip_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(skip_hint)
+
 	tee_box = OptionButton.new()
 	tee_box.add_item("Pink tee", 0)
 	tee_box.add_item("Purple tee", 1)
@@ -235,6 +286,8 @@ func _build_ui() -> void:
 	var fringe_yes := Button.new()
 	fringe_yes.text = "Declare fringe putt"
 	fringe_yes.pressed.connect(func() -> void:
+		if _animation_busy():
+			return
 		if match_state != null and match_state.awaiting_fringe:
 			match_state.declare_fringe_putt(true)
 			status = "Fringe putt declared."
@@ -245,6 +298,8 @@ func _build_ui() -> void:
 	var fringe_no := Button.new()
 	fringe_no.text = "Play on from fringe"
 	fringe_no.pressed.connect(func() -> void:
+		if _animation_busy():
+			return
 		if match_state != null and match_state.awaiting_fringe:
 			match_state.declare_fringe_putt(false)
 			status = "Playing on."
@@ -255,9 +310,12 @@ func _build_ui() -> void:
 	var deadeye := Button.new()
 	deadeye.text = "Deadeye: keep approach"
 	deadeye.pressed.connect(func() -> void:
+		if _animation_busy():
+			return
 		if match_state != null and match_state.awaiting_deadeye:
-			match_state.decline_deadeye()
+			var kept := match_state.decline_deadeye()
 			status = "Approach kept."
+			_play_deadeye_followup(kept)
 			_refresh()
 	)
 	panel.add_child(deadeye)
@@ -265,13 +323,16 @@ func _build_ui() -> void:
 	var deadeye_reroll := Button.new()
 	deadeye_reroll.text = "Deadeye: reroll all approach dice"
 	deadeye_reroll.pressed.connect(func() -> void:
+		if _animation_busy():
+			return
 		if match_state != null and match_state.awaiting_deadeye:
 			var faces: Array = match_state.pending_shot.get("approach_faces", [])
 			var mask: Array = []
 			for _i in range(faces.size()):
 				mask.append(true)
-			match_state.resolve_deadeye(mask)
+			var rerolled := match_state.resolve_deadeye(mask)
 			status = "Approach dice rerolled."
+			_play_deadeye_followup(rerolled)
 			_refresh()
 	)
 	panel.add_child(deadeye_reroll)
@@ -279,9 +340,15 @@ func _build_ui() -> void:
 	var putt := Button.new()
 	putt.text = "Putt"
 	putt.pressed.connect(func() -> void:
+		if _animation_busy():
+			_skip_animation()
+			return
 		if match_state != null and match_state.phase == "putting":
+			var ball: Vector2i = match_state.current().get("ball", Vector2i.ZERO)
 			var outcome := match_state.putt(false)
 			status = "Putt result: %s" % str(outcome)
+			if outcome.get("ok", false):
+				_play_putt_animation(outcome, ball)
 			_refresh()
 	)
 	panel.add_child(putt)
@@ -289,9 +356,14 @@ func _build_ui() -> void:
 	var skip := Button.new()
 	skip.text = "2-putt: skip roll and go to 1"
 	skip.pressed.connect(func() -> void:
+		if _animation_busy():
+			return
 		if match_state != null and match_state.phase == "putting":
+			var ball: Vector2i = match_state.current().get("ball", Vector2i.ZERO)
 			var outcome := match_state.putt(true)
 			status = "Skipped to 1-putt." if outcome.get("ok", false) else str(outcome.get("error", ""))
+			if outcome.get("ok", false):
+				_play_putt_animation(outcome, ball)
 			_refresh()
 	)
 	panel.add_child(skip)
@@ -374,6 +446,14 @@ func _build_ui() -> void:
 	log_label.custom_minimum_size = Vector2(460, 220)
 	log_label.scroll_active = true
 	panel.add_child(log_label)
+
+	water_layer = HgWaterLayer.new()
+	water_layer.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(water_layer)
+
+	anim_overlay = HgAnimOverlay.new()
+	anim_overlay.host = self
+	add_child(anim_overlay)
 
 
 func _delete_selected_custom() -> void:
@@ -496,6 +576,7 @@ func _start_tour_hole() -> void:
 		club = "driver"
 		if club_box != null:
 			club_box.select(0)
+		_bind_ambient()
 
 
 func _finish_tour_hole() -> void:
@@ -574,10 +655,14 @@ func _start_hole() -> void:
 		status = "Hole started. Click a target on a straight line from the ball."
 		club = "driver"
 		club_box.select(0)
+		_bind_ambient()
 	_refresh()
 
 
 func _swing() -> void:
+	if _animation_busy():
+		_skip_animation()
+		return
 	if match_state == null:
 		status = "Start a hole first."
 		_refresh()
@@ -599,6 +684,8 @@ func _swing() -> void:
 		if tour_mode and HgCampaignRun.active != null:
 			HgCampaignRun.active.effects.shot_flags["club_polish"] = false
 			HgCampaignRun.active.effects.pending_consumable = ""
+		pending_deadeye_anim = bool(result.get("needs_deadeye", false))
+		_play_shot_animation(result)
 	_refresh()
 
 
@@ -626,7 +713,38 @@ func _update_preview() -> void:
 	_refresh_text()
 
 
+func _process(delta: float) -> void:
+	if ambient != null:
+		ambient.reduce_motion = anim_settings.reduce_motion if anim_settings != null else false
+		if match_state != null:
+			ambient.weather = match_state.weather
+		ambient.tick(delta)
+	if animator != null and animator.is_playing():
+		animator.tick(delta)
+		if not animator.is_playing():
+			pending_deadeye_anim = false
+			queue_redraw()
+			if anim_overlay != null:
+				anim_overlay.queue_redraw()
+	elif ambient != null and not ambient.reduce_motion:
+		queue_redraw()
+		if anim_overlay != null:
+			anim_overlay.queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F8:
+			get_tree().change_scene_to_file("res://scenes/playground.tscn")
+		elif event.keycode == KEY_SPACE and _animation_busy():
+			_skip_animation()
+
+
 func _gui_input(event: InputEvent) -> void:
+	if _animation_busy():
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_skip_animation()
+		return
 	if match_state == null or match_state.phase != "field":
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -657,13 +775,18 @@ func _draw() -> void:
 		hole = match_state.grid
 	for y in range(hole.height):
 		for x in range(hole.width):
+			var cell := Vector2i(x, y)
+			var terrain := hole.terrain_at(cell)
 			var rect := Rect2(MAP_ORIGIN + Vector2(x * CELL, y * CELL), Vector2(CELL - 1, CELL - 1))
-			draw_rect(rect, _terrain_color(hole.terrain_at(Vector2i(x, y))))
+			if ambient != null:
+				ambient.draw_terrain_cell(self, rect, terrain, cell, _terrain_color(terrain))
+			else:
+				draw_rect(rect, _terrain_color(terrain))
 	_draw_npcs(hole)
 	_draw_carts(hole)
-	if show_landing_odds and preview.get("ok", false):
+	if show_landing_odds and preview.get("ok", false) and not _animation_busy():
 		_draw_landing_odds(hole)
-	if preview.get("ok", false):
+	if preview.get("ok", false) and not _animation_busy():
 		for cell in preview.get("path", []):
 			if hole.in_bounds(cell):
 				var rect := Rect2(MAP_ORIGIN + Vector2(cell.x * CELL, cell.y * CELL), Vector2(CELL - 1, CELL - 1))
@@ -671,19 +794,32 @@ func _draw() -> void:
 		var aim: Vector2i = preview.get("aim_point", target)
 		if hole.in_bounds(aim):
 			draw_rect(Rect2(MAP_ORIGIN + Vector2(aim.x * CELL, aim.y * CELL), Vector2(CELL - 1, CELL - 1)), Color(1, 0.9, 0.2, 0.8), false, 2.0)
-	if target.x >= 0 and hole.in_bounds(target):
+	if target.x >= 0 and hole.in_bounds(target) and not _animation_busy():
 		draw_rect(Rect2(MAP_ORIGIN + Vector2(target.x * CELL, target.y * CELL), Vector2(CELL - 1, CELL - 1)), Color(1, 1, 1), false, 2.0)
-	if match_state != null:
-		var ball: Vector2i = match_state.current().get("ball", Vector2i.ZERO)
-		var center := MAP_ORIGIN + Vector2(ball.x * CELL + CELL * 0.5, ball.y * CELL + CELL * 0.5)
-		draw_circle(center, 5.0, Color(0.95, 0.95, 0.95))
-		draw_circle(center, 5.0, Color(0.1, 0.1, 0.1), false, 1.5)
-	if last_result.get("landing", null) is Vector2i:
+	if last_result.get("landing", null) is Vector2i and not _animation_busy():
 		var landing: Vector2i = last_result["landing"]
 		if hole.in_bounds(landing):
 			draw_rect(Rect2(MAP_ORIGIN + Vector2(landing.x * CELL, landing.y * CELL), Vector2(CELL - 1, CELL - 1)), Color(1, 0.3, 0.2), false, 2.0)
-	if show_landing_odds and preview.get("ok", false):
+	if show_landing_odds and preview.get("ok", false) and not _animation_busy():
 		_draw_odds_legend(hole)
+
+
+func draw_play_overlay(canvas: CanvasItem) -> void:
+	var hole := HgGridMap.load_json(selected_hole_path)
+	if match_state != null:
+		hole = match_state.grid
+	if ambient != null:
+		ambient.draw_pin(canvas, MAP_ORIGIN, CELL)
+	if animator != null and animator.is_playing():
+		animator.draw_overlay(canvas, MAP_ORIGIN, CELL, MAP_ORIGIN + Vector2(0, -22))
+		return
+	if match_state != null:
+		var ball: Vector2i = match_state.current().get("ball", Vector2i.ZERO)
+		var center := MAP_ORIGIN + Vector2(ball.x * CELL + CELL * 0.5, ball.y * CELL + CELL * 0.5)
+		canvas.draw_circle(center, 5.0, Color(0.95, 0.95, 0.95))
+		canvas.draw_circle(center, 5.0, Color(0.1, 0.1, 0.1), false, 1.5)
+	elif hole != null:
+		pass
 
 
 func _draw_landing_odds(hole: HgGridMap) -> void:
@@ -823,8 +959,73 @@ func _pct(value) -> String:
 
 
 func _refresh() -> void:
+	_bind_ambient()
 	queue_redraw()
+	if anim_overlay != null:
+		anim_overlay.queue_redraw()
 	_refresh_text()
+
+
+func _bind_ambient() -> void:
+	var hole := HgGridMap.load_json(selected_hole_path)
+	if match_state != null:
+		hole = match_state.grid
+		if ambient != null:
+			ambient.weather = match_state.weather
+	if ambient != null:
+		ambient.bind_grid(hole)
+		ambient.reduce_motion = anim_settings.reduce_motion if anim_settings != null else false
+	if water_layer != null:
+		water_layer.setup(hole, MAP_ORIGIN, CELL, anim_config)
+		water_layer.set_reduce_motion(anim_settings.reduce_motion if anim_settings != null else false)
+
+
+func _animation_busy() -> bool:
+	return animator != null and animator.is_playing()
+
+
+func _skip_animation() -> void:
+	if animator != null:
+		animator.skip()
+	pending_deadeye_anim = false
+	status = "Animation skipped."
+	_refresh()
+
+
+func _play_shot_animation(result: Dictionary) -> void:
+	if animator == null or match_state == null:
+		return
+	var pin := HgAmbientAnimator.pin_from_green(match_state.grid)
+	animator.play_shot(result, match_state.grid, match_state.weather, pin)
+
+
+func _play_putt_animation(outcome: Dictionary, ball: Vector2i) -> void:
+	if animator == null or match_state == null:
+		return
+	var pin := HgAmbientAnimator.pin_from_green(match_state.grid)
+	animator.play_putt(outcome, ball, pin)
+
+
+func _play_deadeye_followup(result: Dictionary) -> void:
+	if animator == null or not result.get("ok", false):
+		return
+	var steps: Array = []
+	if result.get("approach_faces", []).size() > 0:
+		steps.append({
+			"kind": "dice",
+			"duration": anim_config.duration("dice", 0.42),
+			"dice_kind": "approach",
+			"faces": result.get("approach_faces", []).duplicate(),
+		})
+	if bool(result.get("holed", false)):
+		steps.append({
+			"kind": "cup_drop",
+			"duration": anim_config.duration("cup_drop", 0.22),
+			"cell": result.get("landing", result.get("ball", Vector2i.ZERO)),
+		})
+	if steps.is_empty():
+		return
+	animator.play_timeline(steps, result.get("ball", Vector2i.ZERO))
 
 
 func _refresh_text() -> void:

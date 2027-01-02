@@ -48,6 +48,10 @@ func _init() -> void:
 	_test_course_weather_profiles()
 	_test_course_generator_determinism_and_validity()
 	_test_course_generator_qc_and_assembly()
+	_test_animation_config_and_settings()
+	_test_animation_timeline_from_resolved_shots()
+	_test_animation_playback_does_not_alter_state_or_rng()
+	_test_animation_skip_and_instant_complete()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -1767,4 +1771,210 @@ func _test_course_generator_qc_and_assembly() -> void:
 	var generated_event := run._event_holes(3, {"id": "testgen", "generated": true, "tier": 2, "theme": "parkland", "name": "Generated Stop"})
 	_ok(generated_event.size() == 3 and bool(generated_event[0].get("generated", false)), "generated campaign events supplement the curated rotation")
 	_ok(str(generated_event[0].get("weather_profile", {}).get("theme", "")) == "parkland", "generated campaign events carry tournament-themed weather")
+
+
+func _snapshot_match(match_state: HgMatchState) -> Dictionary:
+	var player := match_state.current()
+	return {
+		"ball": player.get("ball", Vector2i.ZERO),
+		"strokes": int(player.get("strokes", 0)),
+		"penalties": int(player.get("penalties", 0)),
+		"phase": match_state.phase,
+		"weather": match_state.weather,
+		"log": match_state.log_lines.duplicate(),
+		"putting": bool(player.get("putting", false)),
+		"holed": bool(player.get("holed", false)),
+		"putt_distance": int(player.get("putt_distance", 0)),
+	}
+
+
+func _play_out(animator: HgShotAnimator, step: float = 0.05, limit: int = 400) -> void:
+	var guard := 0
+	while animator.is_playing() and guard < limit:
+		animator.tick(step)
+		guard += 1
+
+
+func _test_animation_config_and_settings() -> void:
+	var config := HgAnimationConfig.new()
+	_ok(config.duration("swing", 0.0) > 0.0, "animation config loads a swing duration")
+	_ok(config.arc_height("driver") > config.arc_height("wedge"), "driver arc is higher than a wedge")
+	_ok(config.playground_tunables().size() > 0, "playground tunables are listed in the config")
+	_ok(str(config.sprite_path("golfer_sheet")) == "", "placeholder art stays active until a sprite sheet path is set")
+	var path := "user://test_animation_settings.json"
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var settings := HgAnimationSettings.new(path)
+	settings.set_speed("2x")
+	settings.set_reduce_motion(true)
+	var loaded := HgAnimationSettings.new(path)
+	_ok(loaded.speed == "2x", "animation speed persists in user settings")
+	_ok(loaded.reduce_motion, "reduce motion persists in user settings")
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _test_animation_timeline_from_resolved_shots() -> void:
+	var config := HgAnimationConfig.new()
+	var grid := _open_grid()
+	var water := {
+		"ok": true,
+		"club": "wedge",
+		"start": Vector2i(6, 3),
+		"direction": Vector2i(1, 0),
+		"shot_direction": Vector2i(1, 0),
+		"shape": "straight",
+		"shape_spaces": 0,
+		"shape_dir": Vector2i.ZERO,
+		"aim_point": Vector2i(9, 3),
+		"tree_triggered": false,
+		"first_tree": Vector2i(-1, -1),
+		"tree_failed": false,
+		"tree_faces": [],
+		"scatter_faces": ["blank"],
+		"scatter_origin": Vector2i(9, 3),
+		"landing_before_rock": Vector2i(9, 3),
+		"rock_bounces": [],
+		"landing": Vector2i(9, 3),
+		"approach_faces": [],
+		"holed": false,
+		"outcome": "ob",
+		"ball": Vector2i(6, 3),
+	}
+	var water_kinds := HgShotTimeline.kinds(HgShotTimeline.build_shot(water, grid, "calm", config))
+	_ok(water_kinds.has("swing") and water_kinds.has("flight") and water_kinds.has("land"), "a water shot builds swing, flight, and land steps")
+	_ok(water_kinds.has("return") and water_kinds.has("penalty"), "a water shot returns the ball and flashes the penalty")
+
+	var rock := water.duplicate(true)
+	rock["landing_before_rock"] = Vector2i(9, 4)
+	rock["rock_bounces"] = [{"from": Vector2i(9, 4), "face": "W", "fallback": false, "to": Vector2i(6, 4)}]
+	rock["landing"] = Vector2i(6, 4)
+	rock["outcome"] = "lie"
+	rock["ball"] = Vector2i(6, 4)
+	var rock_steps := HgShotTimeline.build_shot(rock, grid, "west", config)
+	var bounce_count := 0
+	for step in rock_steps:
+		if str(step.get("kind", "")) == "bounce":
+			bounce_count += 1
+			_ok(step.get("from") == Vector2i(9, 4) and step.get("to") == Vector2i(6, 4), "a rock bounce hop uses the resolved 3-square chain")
+	_ok(bounce_count == 1, "each resolved rock bounce becomes one hop step")
+
+	var tree := water.duplicate(true)
+	tree["tree_triggered"] = true
+	tree["first_tree"] = Vector2i(5, 2)
+	tree["tree_faces"] = ["hit"]
+	tree["tree_failed"] = true
+	tree["scatter_origin"] = Vector2i(5, 2)
+	tree["landing_before_rock"] = Vector2i(6, 1)
+	tree["landing"] = Vector2i(6, 1)
+	tree["outcome"] = "lie"
+	tree["ball"] = Vector2i(6, 1)
+	var tree_kinds := HgShotTimeline.kinds(HgShotTimeline.build_shot(tree, grid, "calm", config))
+	_ok(tree_kinds.has("tree") and tree_kinds.has("tree_fail"), "a failed tree shot rustles and shows the deflection")
+
+	var hook := water.duplicate(true)
+	hook["shape"] = "hook"
+	hook["shape_spaces"] = 2
+	hook["shape_dir"] = Vector2i(0, -1)
+	hook["landing"] = Vector2i(8, 1)
+	hook["landing_before_rock"] = Vector2i(8, 1)
+	hook["outcome"] = "lie"
+	hook["ball"] = Vector2i(8, 1)
+	var hook_curve := 0.0
+	for step in HgShotTimeline.build_shot(hook, grid, "calm", config):
+		if str(step.get("kind", "")) == "flight":
+			hook_curve = float(step.get("curve", 0.0))
+	_ok(hook_curve != 0.0, "a shaped shot records a hook or slice curve")
+
+	var putt_kinds := HgShotTimeline.kinds(HgShotTimeline.build_putt({
+		"ok": true,
+		"roll": 16,
+		"from": 1,
+		"to": 0,
+		"holed": true,
+	}, Vector2i(10, 4), Vector2i(10, 4), config))
+	_ok(putt_kinds.has("dice") and putt_kinds.has("putt") and putt_kinds.has("cup_drop"), "a holed putt tumbles the D20, rolls, and drops in the cup")
+
+
+func _test_animation_playback_does_not_alter_state_or_rng() -> void:
+	var request := {
+		"club": "wedge",
+		"target_x": 6,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}
+	var played := HgMatchState.new(_config(), 21)
+	var control := HgMatchState.new(_config(), 21)
+	_ok(played.start_solo(_colton(), _open_grid(), "pink").get("ok", false), "animation test match starts")
+	_ok(control.start_solo(_colton(), _open_grid(), "pink").get("ok", false), "control match starts from the same seed")
+	played.current()["ball"] = Vector2i(1, 1)
+	control.current()["ball"] = Vector2i(1, 1)
+	var played_result := played.commit_shot(request)
+	var control_result := control.commit_shot(request)
+	_ok(played_result.get("scatter_faces") == control_result.get("scatter_faces"), "the same seed still resolves the same scatter before animation")
+	var before := _snapshot_match(played)
+	var settings := HgAnimationSettings.new("user://test_animation_playback_settings.json")
+	settings.speed = "1x"
+	settings.reduce_motion = false
+	var animator := HgShotAnimator.new(HgAnimationConfig.new(), settings)
+	animator.play_shot(played_result, played.grid, played.weather, HgAmbientAnimator.pin_from_green(played.grid))
+	_play_out(animator)
+	_ok(animator.completed and not animator.is_playing(), "shot animation playback finishes")
+	_ok(_snapshot_match(played) == before, "animation playback does not change ball, score, weather, or the event log")
+	_ok(_snapshot_match(control) == before, "the unanimated control match stays in the same state")
+	var next_played := played.commit_shot(request)
+	var next_control := control.commit_shot(request)
+	_ok(next_played.get("ok", false) == next_control.get("ok", false), "a later shot stays legal on both matches")
+	if next_played.get("ok", false) and next_control.get("ok", false):
+		_ok(next_played.get("scatter_faces") == next_control.get("scatter_faces"), "animation playback does not consume match RNG")
+		_ok(next_played.get("landing") == next_control.get("landing"), "animation playback does not change the next landing")
+	if FileAccess.file_exists("user://test_animation_playback_settings.json"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_animation_playback_settings.json"))
+
+
+func _test_animation_skip_and_instant_complete() -> void:
+	var config := HgAnimationConfig.new()
+	var settings := HgAnimationSettings.new("user://test_animation_skip_settings.json")
+	settings.speed = "1x"
+	var animator := HgShotAnimator.new(config, settings)
+	var result := {
+		"ok": true,
+		"club": "driver",
+		"start": Vector2i(1, 1),
+		"direction": Vector2i(1, 0),
+		"shot_direction": Vector2i(1, 0),
+		"shape": "slice",
+		"shape_spaces": 1,
+		"shape_dir": Vector2i(0, 1),
+		"aim_point": Vector2i(6, 2),
+		"tree_triggered": false,
+		"first_tree": Vector2i(-1, -1),
+		"tree_failed": false,
+		"tree_faces": [],
+		"scatter_faces": ["N", "blank"],
+		"scatter_origin": Vector2i(6, 2),
+		"landing_before_rock": Vector2i(6, 1),
+		"rock_bounces": [],
+		"landing": Vector2i(6, 1),
+		"approach_faces": [],
+		"holed": false,
+		"outcome": "lie",
+		"ball": Vector2i(6, 1),
+	}
+	animator.play_shot(result, _open_grid(), "calm")
+	_ok(animator.is_playing(), "a 1x shot starts in a playing state")
+	animator.tick(0.05)
+	_ok(animator.is_playing(), "the shot is still playing after a short tick")
+	animator.skip()
+	_ok(animator.completed and not animator.is_playing(), "skip completes the current shot animation")
+
+	settings.speed = "instant"
+	var instant := HgShotAnimator.new(config, settings)
+	instant.play_shot(result, _open_grid(), "calm")
+	_ok(instant.completed and not instant.is_playing(), "instant mode completes the shot without ticking")
+	instant.play_putt({"ok": true, "roll": 12, "from": 2, "to": 1, "holed": false}, Vector2i(10, 4), Vector2i(10, 4))
+	_ok(instant.completed and not instant.is_playing(), "instant mode completes a putt animation")
+	if FileAccess.file_exists("user://test_animation_skip_settings.json"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_animation_skip_settings.json"))
 
