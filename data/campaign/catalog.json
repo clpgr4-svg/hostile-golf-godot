@@ -4,6 +4,8 @@
   "bag_size": 14,
   "draft_skip_money": 75,
   "clubhouse_money": 150,
+  "qualifier_name": "Q-Skull",
+  "sponsor_unlock": "make_cut",
   "acts": [
     {"act": 1, "name": "Mini-tour", "holes": 3, "cut": 6, "purse": [400, 320, 250, 190, 140, 100], "ai_tiers": ["pawn", "bronze"]},
     {"act": 2, "name": "Pro tour", "holes": 6, "cut": 4, "purse": [600, 450, 340, 150], "ai_tiers": ["bronze", "silver"]},

@@ -91,6 +91,8 @@ func start_new(golfer: HgGolfer, seed: int, tour_level: int = 1) -> Dictionary:
 		"caddie": "",
 		"sponsor": "",
 		"sponsor_act": 0,
+		"ability_sponsor": "",
+		"sponsor_unlocked": false,
 		"practice_half_used": false,
 		"bag_rat_used": false,
 		"lineup_lock": "",
@@ -182,7 +184,7 @@ func _make_node(act: int, step: int, index: int, local: HgRng, steps: int) -> Di
 	var name := "Tour stop"
 	if step == 0:
 		node_type = "tournament"
-		name = "Opening event"
+		name = str(catalog.get("qualifier_name", "Q-Skull")) if act == 1 else "Opening event"
 	elif step == steps - 1:
 		node_type = "major" if act >= 2 else "tournament"
 		name = "Act Major" if act >= 2 else "Act finale"
@@ -234,6 +236,7 @@ func _make_node(act: int, step: int, index: int, local: HgRng, steps: int) -> Di
 		"tier_max": tier_max,
 		"limited_bag": limited,
 		"condition": condition,
+		"qualifier": act == 1 and step == 0,
 		"next": [],
 	}
 
@@ -531,6 +534,7 @@ func finish_tournament() -> Dictionary:
 		if str(data.get("sponsor", "")) == "totalist_greens":
 			data["money"] = maxi(0, int(data.get("money", 0)) - 100)
 	_apply_sponsor(made, place, player_strokes, tour)
+	_maybe_unlock_ability_sponsor(node, made, place)
 	if str(data.get("sponsor", "")) == "indie_store":
 		data["money"] = int(data.get("money", 0)) + 100
 	data["tournament"] = tour
@@ -568,12 +572,14 @@ func purse_for(act: int, place: int, major: bool, tied: int, board: Array, playe
 
 func build_draft(made_cut: bool, major: bool) -> Array:
 	var count := 3 if made_cut else 2
+	if _is_free_agent():
+		count = 4
 	var act := int(data.get("act", 1))
 	var pool := _draft_pool(act, made_cut, major)
 	var offers: Array = []
 	var types := {}
 	var guard := 0
-	while offers.size() < count and guard < 40 and pool.size() > 0:
+	while offers.size() < count and guard < 80 and pool.size() > 0:
 		guard += 1
 		var card: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
 		var already := false
@@ -602,6 +608,7 @@ func build_draft(made_cut: bool, major: bool) -> Array:
 				if str(card.get("brand", "")) == bag_brand:
 					offers[0] = card
 					break
+	_guarantee_sponsor_card(offers, pool)
 	return offers
 
 
@@ -926,6 +933,7 @@ func load_save(path: String = SAVE_PATH) -> Dictionary:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return {"ok": false, "error": "The saved season is unreadable."}
 	data = parsed
+	_normalize_sponsor_save()
 	bag.from_dict(data.get("bag", {}))
 	effects.setup(bag)
 	rng = HgRng.new(int(data.get("seed", 1)))
@@ -1157,6 +1165,88 @@ func _pick_consumables(count: int) -> Array:
 		out.append(pool[index])
 		pool.remove_at(index)
 	return out
+
+
+func sponsor_brand_for_ability(ability: String) -> String:
+	match ability:
+		"big_hitter":
+			return "ding"
+		"unconventional_stance":
+			return "muzina"
+		"scrambler":
+			return "wesley"
+		"deadeye":
+			return "kalloweigh"
+		"closer":
+			return "totalist"
+		_:
+			return ""
+
+
+func ability_sponsor_label() -> String:
+	if not bool(data.get("sponsor_unlocked", false)):
+		return "Unsponsored"
+	var brand_id := str(data.get("ability_sponsor", ""))
+	if brand_id == "free_agent" or brand_id == "":
+		if str(data.get("golfer", {}).get("ability", "")) == "strategist":
+			return "Free agent"
+		return "Unsponsored"
+	return HgBrands.display_name(brand_id)
+
+
+func _is_free_agent() -> bool:
+	return bool(data.get("sponsor_unlocked", false)) and str(data.get("golfer", {}).get("ability", "")) == "strategist"
+
+
+func _is_qualifier(node: Dictionary) -> bool:
+	if bool(node.get("qualifier", false)):
+		return true
+	return int(node.get("act", 0)) == 1 and int(node.get("step", -1)) == 0 and str(node.get("type", "")) == "tournament"
+
+
+func _maybe_unlock_ability_sponsor(node: Dictionary, made: bool, place: int) -> void:
+	if bool(data.get("sponsor_unlocked", false)):
+		return
+	if not _is_qualifier(node):
+		return
+	var rule := str(catalog.get("sponsor_unlock", "make_cut"))
+	var unlocked := made
+	if rule == "top3":
+		unlocked = made and place <= 3
+	if not unlocked:
+		return
+	data["sponsor_unlocked"] = true
+	var ability := str(data.get("golfer", {}).get("ability", ""))
+	if ability == "strategist":
+		data["ability_sponsor"] = "free_agent"
+	else:
+		data["ability_sponsor"] = sponsor_brand_for_ability(ability)
+
+
+func _guarantee_sponsor_card(offers: Array, pool: Array) -> void:
+	if not bool(data.get("sponsor_unlocked", false)) or _is_free_agent():
+		return
+	var brand_id := str(data.get("ability_sponsor", ""))
+	if brand_id == "" or brand_id == "free_agent" or offers.is_empty():
+		return
+	for offer in offers:
+		if str(offer.get("brand", "")) == brand_id:
+			return
+	var sponsor_pool: Array = []
+	for card in pool:
+		if str(card.get("brand", "")) == brand_id:
+			sponsor_pool.append(card)
+	if sponsor_pool.is_empty():
+		return
+	var pick: Dictionary = sponsor_pool[rng.randi_range(0, sponsor_pool.size() - 1)]
+	offers[offers.size() - 1] = pick
+
+
+func _normalize_sponsor_save() -> void:
+	if not data.has("ability_sponsor"):
+		data["ability_sponsor"] = ""
+	if not data.has("sponsor_unlocked"):
+		data["sponsor_unlocked"] = false
 
 
 func _apply_sponsor(made: bool, place: int, player_strokes: int, tour: Dictionary) -> void:

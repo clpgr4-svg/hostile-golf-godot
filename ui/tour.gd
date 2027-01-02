@@ -17,6 +17,7 @@ var body: HBoxContainer
 var left: VBoxContainer
 var right: VBoxContainer
 var info: RichTextLabel
+var sponsor_row: HBoxContainer
 var map_view: Control
 
 
@@ -129,6 +130,10 @@ func _build_shell() -> void:
 	info.scroll_active = true
 	root.add_child(info)
 
+	sponsor_row = HBoxContainer.new()
+	sponsor_row.add_theme_constant_override("separation", 8)
+	root.add_child(sponsor_row)
+
 	body = HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
@@ -218,6 +223,7 @@ func _write_info() -> void:
 		if note != "":
 			lines.append(note)
 	info.text = "\n".join(lines)
+	_refresh_sponsor_badge()
 
 
 func _screen_home() -> void:
@@ -733,6 +739,25 @@ func _label(parent: Control, text: String) -> void:
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(label)
+
+
+func _refresh_sponsor_badge() -> void:
+	if sponsor_row == null:
+		return
+	_clear(sponsor_row)
+	if run == null:
+		return
+	var brand_id := str(run.data.get("ability_sponsor", ""))
+	var caption := Label.new()
+	caption.text = "Sponsor"
+	sponsor_row.add_child(caption)
+	if brand_id == "" or brand_id == "free_agent" or not bool(run.data.get("sponsor_unlocked", false)):
+		sponsor_row.add_child(_brand_badge(""))
+		var free := Label.new()
+		free.text = run.ability_sponsor_label()
+		sponsor_row.add_child(free)
+		return
+	sponsor_row.add_child(_brand_badge(brand_id))
 
 
 func _brand_badge(brand_id: String) -> Control:

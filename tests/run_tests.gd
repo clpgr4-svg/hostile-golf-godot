@@ -41,6 +41,7 @@ func _init() -> void:
 	_test_npc_hazards()
 	_test_player_carts()
 	_test_brand_colors()
+	_test_ability_sponsorship()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -1372,4 +1373,117 @@ func _test_brand_colors() -> void:
 	var catalog_totalist := HgCampaignCatalog.brand("totalist")
 	_ok(str(catalog_totalist.get("main", "")).to_upper() == "#BF9000", "the campaign catalog reads Totalist colors from the brand palette")
 	_ok(str(HgCampaignCatalog.brand("kalloweigh").get("accent", "")).to_upper() == "#FFFFFF", "the campaign catalog reads the Kalloweigh text accent")
+
+
+func _qualifier_board(player_strokes: int) -> Array:
+	return [
+		{"name": "A", "strokes": 10, "player": false},
+		{"name": "B", "strokes": 11, "player": false},
+		{"name": "C", "strokes": 12, "player": false},
+		{"name": "D", "strokes": 13, "player": false},
+		{"name": "E", "strokes": 14, "player": false},
+		{"name": "F", "strokes": 15, "player": false},
+		{"name": "You", "strokes": player_strokes, "player": true},
+		{"name": "G", "strokes": 30, "player": false},
+	]
+
+
+func _finish_qualifier(run: HgCampaignRun, player_strokes: int) -> Dictionary:
+	run.data["tournament"] = {
+		"node": {"type": "tournament", "cut": 6, "major": false, "limited_bag": false, "act": 1, "step": 0, "qualifier": true, "name": "Q-Skull"},
+		"leaderboard": _qualifier_board(player_strokes),
+		"player_total": player_strokes,
+		"holes": [{"par": 5}, {"par": 5}, {"par": 5}],
+		"field": [],
+	}
+	return run.finish_tournament()
+
+
+func _draft_has_brand(draft: Array, brand_id: String) -> bool:
+	for card in draft:
+		if str(card.get("brand", "")) == brand_id:
+			return true
+	return false
+
+
+func _test_ability_sponsorship() -> void:
+	_ok(str(HgCampaignCatalog.data().get("sponsor_unlock", "")) == "make_cut", "sponsor unlock defaults to make_cut")
+	var opener := HgCampaignRun.new()
+	opener.start_new(_pawn(), 7, 1)
+	var named := false
+	for node in opener.data.get("map", {}).get("nodes", []):
+		if bool(node.get("qualifier", false)):
+			named = named or str(node.get("name", "")) == "Q-Skull"
+	_ok(named, "the Act 1 opening qualifier is named Q-Skull")
+	_ok(opener.sponsor_brand_for_ability("big_hitter") == "ding", "Big Hitter maps to Ding")
+	_ok(opener.sponsor_brand_for_ability("unconventional_stance") == "muzina", "Unconventional Stance maps to Muzina")
+	_ok(opener.sponsor_brand_for_ability("scrambler") == "wesley", "Scrambler maps to Wesley")
+	_ok(opener.sponsor_brand_for_ability("deadeye") == "kalloweigh", "Deadeye maps to Kalloweigh")
+	_ok(opener.sponsor_brand_for_ability("closer") == "totalist", "Closer maps to Totalist")
+	_ok(opener.sponsor_brand_for_ability("strategist") == "", "Strategist has no sponsor brand")
+
+	var closer := HgCampaignRun.new()
+	closer.start_new(_golfer_named("scott"), 11, 1)
+	_ok(not bool(closer.data.get("sponsor_unlocked", true)), "a new season starts unsponsored")
+	var missed := _finish_qualifier(closer, 20)
+	_ok(not missed.get("made_cut", true), "a Q-Skull miss is recorded")
+	_ok(not bool(closer.data.get("sponsor_unlocked", false)), "missing the Q-Skull cut does not unlock sponsorship")
+
+	var made := HgCampaignRun.new()
+	made.start_new(_golfer_named("scott"), 12, 1)
+	var cut := _finish_qualifier(made, 9)
+	_ok(cut.get("made_cut", false), "a Q-Skull cut can be made")
+	_ok(bool(made.data.get("sponsor_unlocked", false)), "making the Q-Skull cut unlocks sponsorship")
+	_ok(str(made.data.get("ability_sponsor", "")) == "totalist", "Scott's Closer ability sponsors with Totalist")
+	var draft: Array = made.data.get("offers", {}).get("draft", [])
+	_ok(draft.size() == 3, "a sponsored made-cut draft still offers 3 clubs")
+	_ok(_draft_has_brand(draft, "totalist"), "a sponsored draft includes at least one Totalist club")
+
+	var guaranteed := false
+	for seed in range(1, 40):
+		var run := HgCampaignRun.new()
+		run.start_new(_golfer_named("ryan"), seed, 1)
+		run.data["sponsor_unlocked"] = true
+		run.data["ability_sponsor"] = "ding"
+		var offers := run.build_draft(true, false)
+		if offers.size() == 3 and _draft_has_brand(offers, "ding"):
+			guaranteed = true
+			break
+	_ok(guaranteed, "Ding sponsorship guarantees a Ding card in the draft")
+
+	var strict := HgCampaignRun.new()
+	strict.start_new(_golfer_named("jay"), 13, 1)
+	strict.catalog["sponsor_unlock"] = "top3"
+	var fourth := _finish_qualifier(strict, 14)
+	_ok(fourth.get("made_cut", false), "4th place still makes the Act 1 cut")
+	_ok(not bool(strict.data.get("sponsor_unlocked", false)), "top3 unlock stays locked after a 4th-place Q-Skull cut")
+	var podium := HgCampaignRun.new()
+	podium.start_new(_golfer_named("jay"), 14, 1)
+	podium.catalog["sponsor_unlock"] = "top3"
+	var top := _finish_qualifier(podium, 9)
+	_ok(top.get("made_cut", false) and int(podium.data.get("tournament", {}).get("place", 99)) <= 3, "a Q-Skull top-3 finish is recorded")
+	_ok(bool(podium.data.get("sponsor_unlocked", false)) and str(podium.data.get("ability_sponsor", "")) == "kalloweigh", "top3 unlock sponsors Deadeye with Kalloweigh")
+
+	var free := HgCampaignRun.new()
+	free.start_new(_golfer_named("traci"), 15, 1)
+	_finish_qualifier(free, 9)
+	_ok(str(free.data.get("ability_sponsor", "")) == "free_agent", "Strategist unlocks as a free agent")
+	var free_draft: Array = free.data.get("offers", {}).get("draft", [])
+	_ok(free_draft.size() == 4, "a free agent draws 4 clubs")
+
+	var path := "user://test_sponsor_save.json"
+	_ok(made.save(path), "a sponsored season saves")
+	var loaded := HgCampaignRun.new()
+	_ok(loaded.load_save(path).get("ok", false), "a sponsored season loads")
+	_ok(bool(loaded.data.get("sponsor_unlocked", false)) and str(loaded.data.get("ability_sponsor", "")) == "totalist", "the save keeps the ability sponsor")
+	var legacy := HgCampaignRun.new()
+	legacy.start_new(_pawn(), 16, 1)
+	legacy.data.erase("ability_sponsor")
+	legacy.data.erase("sponsor_unlocked")
+	_ok(legacy.save(path), "a legacy season without sponsor fields saves")
+	var legacy_loaded := HgCampaignRun.new()
+	_ok(legacy_loaded.load_save(path).get("ok", false), "a legacy season loads")
+	_ok(not bool(legacy_loaded.data.get("sponsor_unlocked", true)) and str(legacy_loaded.data.get("ability_sponsor", "missing")) == "", "a legacy save loads as unsponsored")
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
