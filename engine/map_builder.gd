@@ -8,7 +8,7 @@ const HOLES_DIR := "user://custom_holes"
 const COURSES_PATH := "user://custom_courses.json"
 const OFFICIAL_HOLE_PATH := "res://data/holes/origin_a_hole_1.json"
 const MAX_WIDTH := 180
-const MAX_HEIGHT := 140
+const MAX_HEIGHT := 160
 const TERRAIN := ["P", "U", "F", "C", "R", "T", "S", "W", "B", "K", "G"]
 const TERRAIN_NAMES := {
 	"P": "Pink tee",
