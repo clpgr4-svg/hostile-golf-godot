@@ -1,0 +1,118 @@
+{
+  "speed_multipliers": {
+    "0.5x": 0.5,
+    "1x": 1.0,
+    "2x": 2.0,
+    "instant": 0.0
+  },
+  "durations": {
+    "swing": 0.28,
+    "dice": 0.42,
+    "flight_per_cell": 0.045,
+    "flight_min": 0.28,
+    "flight_max": 0.95,
+    "tree": 0.32,
+    "tree_fail": 0.22,
+    "bounce": 0.22,
+    "land_bounce": 0.18,
+    "land_roll": 0.2,
+    "sand_puff": 0.28,
+    "splash": 0.36,
+    "ob_poof": 0.3,
+    "return_ball": 0.28,
+    "penalty_flash": 0.32,
+    "green_land": 0.22,
+    "putt_roll": 0.4,
+    "cup_drop": 0.22,
+    "popup": 0.55
+  },
+  "arc_height": {
+    "driver": 26.0,
+    "wood": 20.0,
+    "long_iron": 16.0,
+    "short_iron": 12.0,
+    "wedge": 8.0,
+    "putt": 0.0,
+    "bounce": 10.0,
+    "default": 14.0
+  },
+  "easing": {
+    "swing": "ease_in_out",
+    "flight": "linear",
+    "bounce": "ease_out",
+    "land": "ease_out",
+    "putt": "ease_out",
+    "dice": "linear"
+  },
+  "shape_curve": {
+    "pixels_per_space": 5.0,
+    "max_pixels": 18.0
+  },
+  "swing_frames": 4,
+  "golfer": {
+    "body": [0.92, 0.78, 0.42, 1.0],
+    "shirt": [0.86, 0.22, 0.28, 1.0],
+    "club": [0.82, 0.82, 0.86, 1.0],
+    "outline": [0.12, 0.1, 0.08, 1.0]
+  },
+  "ball": {
+    "fill": [0.96, 0.96, 0.94, 1.0],
+    "outline": [0.12, 0.12, 0.12, 1.0],
+    "shadow": [0.05, 0.08, 0.05, 0.45],
+    "radius": 4.5
+  },
+  "effects": {
+    "sand": [0.9, 0.78, 0.42, 0.85],
+    "splash": [0.55, 0.82, 0.98, 0.9],
+    "ob": [0.92, 0.92, 0.95, 0.9],
+    "leaf": [0.28, 0.62, 0.22, 0.95],
+    "tree_fail": [0.72, 0.28, 0.18, 0.95],
+    "penalty": [0.95, 0.22, 0.18, 0.55],
+    "popup": [0.98, 0.92, 0.35, 1.0],
+    "cup": [0.08, 0.08, 0.08, 1.0]
+  },
+  "dice": {
+    "face": [0.94, 0.9, 0.72, 1.0],
+    "pip": [0.18, 0.12, 0.1, 1.0],
+    "hit": [0.72, 0.18, 0.16, 1.0],
+    "size": 16.0
+  },
+  "ambient": {
+    "tree_frames": 3,
+    "tree_amp_calm": 0.6,
+    "tree_amp_wind": 1.8,
+    "tree_speed": 2.4,
+    "water_cycle_speed": 1.6,
+    "water_palette": [
+      [0.16, 0.38, 0.74, 1.0],
+      [0.22, 0.5, 0.86, 1.0],
+      [0.34, 0.62, 0.92, 1.0]
+    ],
+    "flag": [0.92, 0.18, 0.22, 1.0],
+    "flag_pole": [0.88, 0.88, 0.82, 1.0],
+    "flag_flutter": 3.2,
+    "flag_amp_calm": 1.2,
+    "flag_amp_wind": 3.4
+  },
+  "sprites": {
+    "golfer_sheet": "",
+    "ball_sheet": "",
+    "effects_sheet": "",
+    "frame_size": [16, 16],
+    "note": "Leave paths empty to use procedural placeholders. Drop Zac's sheets here later; HgPlaceholderArt already checks these paths."
+  },
+  "playground_tunables": [
+    "durations.swing",
+    "durations.dice",
+    "durations.flight_per_cell",
+    "durations.bounce",
+    "durations.splash",
+    "durations.putt_roll",
+    "arc_height.driver",
+    "arc_height.wedge",
+    "arc_height.bounce",
+    "shape_curve.pixels_per_space",
+    "ambient.tree_amp_wind",
+    "ambient.water_cycle_speed"
+  ]
+}
