@@ -21,6 +21,8 @@ var pending_shot: Dictionary = {}
 var awaiting_fringe: bool = false
 var awaiting_deadeye: bool = false
 var campaign = null
+var force_player_carts: bool = false
+var allow_purple_at_even: bool = false
 var mulligan_snapshot: Dictionary = {}
 var last_shot_request: Dictionary = {}
 var last_shot_lost_ball: bool = false
@@ -348,7 +350,7 @@ func _all_holed() -> bool:
 
 func _tee_for(_golfer: HgGolfer, color: String, score_to_par: int) -> Dictionary:
 	var limit := int(config.get_value("pink_tee_required_when_score_to_par_at_most", 0))
-	if score_to_par <= limit and color != "pink":
+	if score_to_par <= limit and color != "pink" and not allow_purple_at_even:
 		return {"ok": false, "error": "A score of par or better must tee off from the pink tee."}
 	var cells: Array = grid.pink_tees if color == "pink" else grid.purple_tees
 	if cells.is_empty():
@@ -443,7 +445,7 @@ func _finish_hole_hazards() -> void:
 func _park_player_carts() -> void:
 	if grid == null:
 		return
-	if not HgPlayerCarts.enabled(config, players.size()):
+	if not force_player_carts and not HgPlayerCarts.enabled(config, players.size()):
 		grid.clear_carts()
 		return
 	HgPlayerCarts.park_all(grid, players)

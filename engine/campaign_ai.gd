@@ -10,11 +10,13 @@ const DIRS := [
 ]
 
 
-static func simulate_hole(golfer: HgGolfer, hole: HgGridMap, seed: int, weather: String = "") -> Dictionary:
+static func simulate_hole(golfer: HgGolfer, hole: HgGridMap, seed: int, weather: String = "", tee_color: String = "pink", hazards: bool = false) -> Dictionary:
 	var match_state := HgMatchState.new(HgRulesConfig.new(), seed)
-	var started := match_state.start_solo(golfer, hole, "pink")
+	match_state.force_player_carts = hazards
+	match_state.allow_purple_at_even = tee_color == "purple"
+	var started := match_state.start_solo(golfer, hole, tee_color)
 	if not started.get("ok", false):
-		return {"ok": false, "strokes": hole.par + 4, "error": started.get("error", "")}
+		return {"ok": false, "strokes": hole.par + 4, "holed": false, "penalties": 0, "error": started.get("error", "")}
 	if weather != "":
 		match_state.weather = weather
 	var guard := 0
@@ -46,7 +48,9 @@ static func simulate_hole(golfer: HgGolfer, hole: HgGridMap, seed: int, weather:
 		"strokes": strokes,
 		"to_par": strokes - hole.par,
 		"holed": match_state.phase == "complete",
+		"penalties": int(match_state.current().get("penalties", 0)),
 		"weather": match_state.weather,
+		"turns": guard,
 	}
 
 
