@@ -77,6 +77,7 @@ func resolve(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: St
 
 	var rock := _resolve_rocks(landing, plan["shot_direction"], weather)
 	result["rock_bounces"] = rock["bounces"]
+	result["npc_bounce"] = grid.has_npc(result.get("landing_before_rock", landing))
 	landing = rock["cell"]
 	result["landing"] = landing
 
@@ -349,7 +350,7 @@ func _resolve_rocks(landing: Vector2i, shot_direction: Vector2i, weather: String
 	var bounces: Array = []
 	var cell := landing
 	var bounce_spaces := int(config.get_value("rock_bounce_spaces", 3))
-	while grid.in_bounds(cell) and grid.terrain_at(cell) == "K":
+	while grid.in_bounds(cell) and grid.is_bounce_surface(cell):
 		var faces := HgDice.roll_scatter(rng, 1)
 		var face: String = faces[0]
 		var ignored := HgDice.ignored_face_for_weather(weather)

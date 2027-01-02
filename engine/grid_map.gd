@@ -11,6 +11,8 @@ var pink_tees: Array = []
 var purple_tees: Array = []
 var green_cells: Array = []
 var raw: Dictionary = {}
+var npcs: Array = []
+var npc_spawn_zone: Array = []
 
 
 static func load_json(path: String) -> HgGridMap:
@@ -59,6 +61,14 @@ func apply_dict(parsed: Dictionary) -> void:
 	pink_tees = _cells(tees.get("pink", []))
 	purple_tees = _cells(tees.get("purple", []))
 	green_cells = _cells(parsed.get("green_cells", []))
+	npc_spawn_zone = _cells(parsed.get("npc_spawn_zone", []))
+	npcs = []
+	for item in parsed.get("playtest_npcs", []):
+		if typeof(item) == TYPE_DICTIONARY:
+			npcs.append({
+				"kind": str(item.get("kind", "cart_girl")),
+				"cell": Vector2i(int(item.get("x", 0)), int(item.get("y", 0))),
+			})
 
 
 func _cells(values: Array) -> Array:
@@ -177,6 +187,40 @@ func adjacent_to_current_green(cell: Vector2i, eight: bool) -> bool:
 		elif dx + dy == 1:
 			return true
 	return false
+
+
+func npc_at(cell: Vector2i) -> Dictionary:
+	for npc in npcs:
+		if npc.get("cell", Vector2i(-1, -1)) == cell:
+			return npc
+	return {}
+
+
+func has_npc(cell: Vector2i) -> bool:
+	return not npc_at(cell).is_empty()
+
+
+func is_bounce_surface(cell: Vector2i) -> bool:
+	if not in_bounds(cell):
+		return false
+	return terrain_at(cell) == "K" or has_npc(cell)
+
+
+func place_npc(kind: String, cell: Vector2i) -> void:
+	clear_npc_at(cell)
+	npcs.append({"kind": kind, "cell": cell})
+
+
+func clear_npc_at(cell: Vector2i) -> void:
+	var kept: Array = []
+	for npc in npcs:
+		if npc.get("cell", Vector2i(-1, -1)) != cell:
+			kept.append(npc)
+	npcs = kept
+
+
+func clear_npcs() -> void:
+	npcs.clear()
 
 
 func can_fringe_putt(cell: Vector2i, config: HgRulesConfig) -> bool:

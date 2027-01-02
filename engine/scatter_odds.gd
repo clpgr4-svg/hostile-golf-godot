@@ -91,6 +91,9 @@ static func for_plan(plan: Dictionary, grid: HgGridMap, weather: String) -> Dict
 	_accumulate(cells, offsets, aim, miss_chance, grid)
 	if hit_chance > 0.0:
 		_accumulate(cells, offsets, first_tree, hit_chance, grid)
+	var bounce := _resolve_bounce_odds(cells, grid, weather, plan.get("shot_direction", Vector2i.ZERO))
+	cells = bounce["cells"]
+	var bounce_off_map := float(bounce.get("off_map", 0.0))
 
 	var on_target := 0.0
 	var within_1 := 0.0
@@ -99,6 +102,7 @@ static func for_plan(plan: Dictionary, grid: HgGridMap, weather: String) -> Dict
 	var sand := 0.0
 	var rough := 0.0
 	var rock := 0.0
+	var npc := 0.0
 	var other := 0.0
 	var peak := 0.0
 
@@ -126,6 +130,8 @@ static func for_plan(plan: Dictionary, grid: HgGridMap, weather: String) -> Dict
 			sand += probability
 		elif terrain == "R" or terrain == "T":
 			rough += probability
+		elif grid.has_npc(cell):
+			npc += probability
 		elif terrain == "K":
 			rock += probability
 		else:
@@ -139,6 +145,7 @@ static func for_plan(plan: Dictionary, grid: HgGridMap, weather: String) -> Dict
 			off_map += probability * miss_chance
 		if hit_chance > 0.0 and not grid.in_bounds(first_tree + offset):
 			off_map += probability * hit_chance
+	off_map += bounce_off_map
 	water_ob += off_map
 
 	return {
@@ -159,9 +166,48 @@ static func for_plan(plan: Dictionary, grid: HgGridMap, weather: String) -> Dict
 			"sand": sand,
 			"rough": rough,
 			"rock": rock,
+			"npc": npc,
 			"other": other,
 		},
 	}
+
+
+static func _resolve_bounce_odds(cells: Dictionary, grid: HgGridMap, weather: String, shot_direction: Vector2i) -> Dictionary:
+	var settled: Dictionary = {}
+	var pending: Dictionary = {}
+	var off_map := 0.0
+	for key in cells.keys():
+		var cell: Vector2i = key
+		if grid.is_bounce_surface(cell):
+			pending[cell] = float(cells[key])
+		else:
+			settled[cell] = float(cells[key])
+	var faces := ["blank", "blank", "N", "S", "E", "W"]
+	var ignored := HgDice.ignored_face_for_weather(weather)
+	var guard := 0
+	while not pending.is_empty() and guard < 64:
+		guard += 1
+		var next_pending: Dictionary = {}
+		for key in pending.keys():
+			var cell: Vector2i = key
+			var probability := float(pending[key])
+			for face in faces:
+				var direction := shot_direction
+				if face != "blank" and face != ignored:
+					direction = _face_delta(face)
+				var dest: Vector2i = cell + direction * 3
+				var share := probability / 6.0
+				if not grid.in_bounds(dest):
+					off_map += share
+				elif grid.is_bounce_surface(dest):
+					next_pending[dest] = float(next_pending.get(dest, 0.0)) + share
+				else:
+					settled[dest] = float(settled.get(dest, 0.0)) + share
+		pending = next_pending
+	for key in pending.keys():
+		var cell: Vector2i = key
+		settled[cell] = float(settled.get(cell, 0.0)) + float(pending[key])
+	return {"cells": settled, "off_map": off_map}
 
 
 static func _accumulate(cells: Dictionary, offsets: Dictionary, origin: Vector2i, weight: float, grid: HgGridMap) -> void:

@@ -72,6 +72,7 @@ func start_match(golfers: Array, hole: HgGridMap, tee_colors: Array = []) -> Dic
 	awaiting_fringe = false
 	awaiting_deadeye = false
 	log_lines = ["%s. Weather: %s." % [grid.hole_name, weather_label()]]
+	_place_hole_npcs()
 	_skip_finished_field_players()
 	return {"ok": true}
 
@@ -284,6 +285,7 @@ func _advance_after_field_action() -> void:
 func _begin_putting_or_finish() -> void:
 	if _all_holed():
 		phase = "complete"
+		_finish_hole_npcs()
 		_log_line("Hole complete.")
 		return
 	phase = "putting"
@@ -295,6 +297,7 @@ func _begin_putting_or_finish() -> void:
 func _advance_putting() -> void:
 	if _all_holed():
 		phase = "complete"
+		_finish_hole_npcs()
 		_log_line("Hole complete.")
 		return
 	_advance_seat()
@@ -381,6 +384,27 @@ func _log_shot(player: Dictionary, result: Dictionary) -> void:
 
 func _log_line(text: String) -> void:
 	log_lines.append(text)
+
+
+func _place_hole_npcs() -> void:
+	grid.clear_npcs()
+	if HgMapBuilder.pending_npcs.size() > 0:
+		for item in HgMapBuilder.pending_npcs:
+			var cell := Vector2i(int(item.get("x", -1)), int(item.get("y", -1)))
+			if cell.x < 0 and item.get("cell", null) is Vector2i:
+				cell = item["cell"]
+			grid.place_npc(str(item.get("kind", "cart_girl")), cell)
+		HgMapBuilder.pending_npcs = []
+		_log_line("Playtest NPCs placed.")
+		return
+	var drawn := HgNpcHazards.draw_event(grid, rng, config, HgNpcHazards.occupied_cells(players))
+	if drawn.get("spawned", false):
+		_log_line("%s is on the hole at %s." % [HgNpcHazards.label(str(drawn.get("kind", ""))), str(drawn.get("cell", ""))])
+
+
+func _finish_hole_npcs() -> void:
+	if grid != null:
+		grid.clear_npcs()
 
 
 func _shot_weather() -> String:

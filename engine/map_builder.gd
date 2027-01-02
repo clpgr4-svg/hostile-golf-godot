@@ -35,6 +35,7 @@ const LEGEND := {
 
 static var pending_play_path: String = ""
 static var pending_edit_path: String = ""
+static var pending_npcs: Array = []
 
 
 static func blank_hole(width: int, height: int, fill: String = "R") -> Dictionary:
@@ -98,6 +99,10 @@ static func normalize_hole(hole: Dictionary) -> Dictionary:
 	out["cell_yards"] = int(out.get("cell_yards", 10))
 	out["coordinates"] = str(out.get("coordinates", "x east, y south, origin at the north-west cell"))
 	out["legend"] = LEGEND.duplicate()
+	if typeof(out.get("npc_spawn_zone", [])) != TYPE_ARRAY:
+		out["npc_spawn_zone"] = []
+	if typeof(out.get("playtest_npcs", [])) != TYPE_ARRAY:
+		out["playtest_npcs"] = []
 	_sync_markers(out)
 	return out
 

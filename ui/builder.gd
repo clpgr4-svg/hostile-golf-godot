@@ -176,6 +176,32 @@ func _build_ui() -> void:
 		button.pressed.connect(_choose_terrain.bind(code))
 		palette.add_child(button)
 
+	right.add_child(_label("NPC hazards"))
+	right.add_child(_button("Paint NPC spawn zone", func() -> void:
+		tool = "npc_zone"
+		status_label.text = "Click squares to allow NPC spawns. Empty zone means anywhere valid."
+	))
+	right.add_child(_button("Clear NPC spawn zone", func() -> void:
+		if read_only:
+			status_label.text = "Official holes are read-only. Duplicate one to edit."
+			return
+		_push_undo()
+		hole["npc_spawn_zone"] = []
+		canvas.queue_redraw()
+	))
+	right.add_child(_button("Place Cart Girl for playtest", func() -> void:
+		tool = "npc_cart"
+		status_label.text = "Click a valid square to place the Cart Girl for playtest."
+	))
+	right.add_child(_button("Place Maintenance Guy for playtest", func() -> void:
+		tool = "npc_maintenance"
+		status_label.text = "Click a valid square to place the Maintenance Guy for playtest."
+	))
+	right.add_child(_button("Clear playtest NPCs", func() -> void:
+		hole["playtest_npcs"] = []
+		canvas.queue_redraw()
+	))
+
 	right.add_child(_label("Tools"))
 	var tools := HBoxContainer.new()
 	right.add_child(tools)
@@ -433,6 +459,7 @@ func _playtest() -> void:
 		_save_hole()
 		path = HgMapBuilder.custom_hole_path(str(hole.get("id", "")))
 	HgMapBuilder.pending_play_path = path
+	HgMapBuilder.pending_npcs = hole.get("playtest_npcs", []).duplicate(true)
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
@@ -449,6 +476,15 @@ func draw_canvas(target: Control) -> void:
 			var color: Color = TERRAIN_COLORS.get(HgMapBuilder.terrain_at(hole, Vector2i(x, y)), Color(0.2, 0.2, 0.2))
 			color.a = terrain_alpha
 			target.draw_rect(Rect2(Vector2(x * cell_size, y * cell_size), Vector2(cell_size - 1, cell_size - 1)), color)
+	for zone in hole.get("npc_spawn_zone", []):
+		var zone_cell := Vector2i(int(zone[0]), int(zone[1]))
+		var zone_rect := Rect2(Vector2(zone_cell.x * cell_size, zone_cell.y * cell_size), Vector2(cell_size - 1, cell_size - 1))
+		target.draw_rect(zone_rect, Color(0.3, 0.85, 0.95, 0.35))
+	for npc in hole.get("playtest_npcs", []):
+		var npc_cell := Vector2i(int(npc.get("x", 0)), int(npc.get("y", 0)))
+		var npc_rect := Rect2(Vector2(npc_cell.x * cell_size, npc_cell.y * cell_size), Vector2(cell_size - 1, cell_size - 1))
+		target.draw_rect(npc_rect, Color(0.55, 0.55, 0.58))
+		target.draw_string(ThemeDB.fallback_font, npc_rect.position + Vector2(2, 11), HgNpcHazards.marker(str(npc.get("kind", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.05, 0.05, 0.05))
 	if tool == "rect" and rect_start.x >= 0 and rect_end.x >= 0:
 		var min_x := mini(rect_start.x, rect_end.x)
 		var min_y := mini(rect_start.y, rect_end.y)
@@ -470,11 +506,23 @@ func canvas_input(event: InputEvent) -> void:
 		if tool == "rect":
 			rect_end = cell
 			canvas.queue_redraw()
-		elif tool == "brush" or tool == "eraser":
+		elif tool == "brush" or tool == "eraser" or tool == "npc_zone":
 			_apply_brush(cell)
 
 
 func _begin_stroke(cell: Vector2i) -> void:
+	if tool == "npc_cart" or tool == "npc_maintenance":
+		_place_playtest_npc(cell, "cart_girl" if tool == "npc_cart" else "maintenance")
+		return
+	if tool == "npc_zone":
+		if read_only:
+			status_label.text = "Official holes are read-only. Duplicate one to edit."
+			return
+		_push_undo()
+		_toggle_spawn_zone(cell)
+		painting = true
+		canvas.queue_redraw()
+		return
 	if read_only:
 		status_label.text = "Official holes are read-only. Duplicate one to edit."
 		return
@@ -507,6 +555,10 @@ func _end_stroke(cell: Vector2i) -> void:
 
 func _apply_brush(cell: Vector2i) -> void:
 	if cell.x < 0:
+		return
+	if tool == "npc_zone":
+		_toggle_spawn_zone(cell)
+		canvas.queue_redraw()
 		return
 	HgMapBuilder.paint_brush(hole, cell, _paint_terrain(), brush_size)
 	_after_edit()
@@ -767,6 +819,47 @@ func _resize_canvas() -> void:
 	if canvas == null:
 		return
 	canvas.custom_minimum_size = Vector2(int(hole.get("width", 1)) * cell_size + 2, int(hole.get("height", 1)) * cell_size + 2)
+	canvas.queue_redraw()
+
+
+func _toggle_spawn_zone(cell: Vector2i) -> void:
+	if cell.x < 0:
+		return
+	var zone: Array = hole.get("npc_spawn_zone", [])
+	var kept: Array = []
+	var found := false
+	for item in zone:
+		var zone_cell := Vector2i(int(item[0]), int(item[1]))
+		if zone_cell == cell:
+			found = true
+			continue
+		kept.append([zone_cell.x, zone_cell.y])
+	if not found:
+		kept.append([cell.x, cell.y])
+	hole["npc_spawn_zone"] = kept
+
+
+func _place_playtest_npc(cell: Vector2i, kind: String) -> void:
+	if read_only:
+		status_label.text = "Official holes are read-only. Duplicate one to edit."
+		return
+	if cell.x < 0:
+		return
+	var grid := HgMapBuilder.hole_to_grid(hole)
+	grid.npc_spawn_zone = []
+	for item in hole.get("playtest_npcs", []):
+		grid.place_npc(str(item.get("kind", "cart_girl")), Vector2i(int(item.get("x", 0)), int(item.get("y", 0))))
+	if not HgNpcHazards.valid_spawn(grid, cell, []):
+		status_label.text = "NPCs need a fairway, rough, or cart-path rock square that is free."
+		return
+	_push_undo()
+	var kept: Array = []
+	for item in hole.get("playtest_npcs", []):
+		if Vector2i(int(item.get("x", 0)), int(item.get("y", 0))) != cell:
+			kept.append(item)
+	kept.append({"kind": kind, "x": cell.x, "y": cell.y})
+	hole["playtest_npcs"] = kept
+	status_label.text = "%s placed for playtest." % HgNpcHazards.label(kind)
 	canvas.queue_redraw()
 
 

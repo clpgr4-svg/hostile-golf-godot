@@ -38,6 +38,7 @@ func _init() -> void:
 	_test_campaign_cut_purse_strikes()
 	_test_campaign_seeded_run_and_save()
 	_test_campaign_ai_hole()
+	_test_npc_hazards()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -796,7 +797,7 @@ func _test_scatter_odds_follow_shot_plan() -> void:
 	_ok(int(long_drive.get("landing_odds", {}).get("scatter_dice", 0)) == int(long_drive.get("scatter_dice", -1)), "Big Hitter odds use the beyond-range dice")
 
 	var summary: Dictionary = straight.get("landing_odds", {}).get("summary", {})
-	var terrain_mass := float(summary.get("green", 0.0)) + float(summary.get("water_ob", 0.0)) + float(summary.get("sand", 0.0)) + float(summary.get("rough", 0.0)) + float(summary.get("rock", 0.0)) + float(summary.get("other", 0.0))
+	var terrain_mass := float(summary.get("green", 0.0)) + float(summary.get("water_ob", 0.0)) + float(summary.get("sand", 0.0)) + float(summary.get("rough", 0.0)) + float(summary.get("rock", 0.0)) + float(summary.get("npc", 0.0)) + float(summary.get("other", 0.0))
 	_ok(_near(terrain_mass, 1.0, 0.0000001), "landing summary terrain chances sum to 1")
 	_ok(float(summary.get("within_1", 0.0)) + 0.0000001 >= float(summary.get("on_target", 0.0)), "within 1 square includes the on-target chance")
 
@@ -1084,4 +1085,111 @@ func _test_campaign_ai_hole() -> void:
 	_ok(sim.get("ok", false), "an AI golfer can simulate Origin A hole 1")
 	_ok(int(sim.get("strokes", 0)) > 0, "the AI hole records strokes")
 	_ok(bool(sim.get("holed", false)), "the AI heuristic finishes the hole")
+
+
+func _test_npc_hazards() -> void:
+	var grid := _open_grid()
+	_ok(not HgNpcHazards.valid_spawn(grid, Vector2i(0, 1), []), "an NPC cannot spawn on the tee")
+	_ok(not HgNpcHazards.valid_spawn(grid, Vector2i(10, 4), []), "an NPC cannot spawn on the green")
+	_ok(not HgNpcHazards.valid_spawn(grid, Vector2i(8, 3), []), "an NPC cannot spawn in water")
+	_ok(not HgNpcHazards.valid_spawn(grid, Vector2i(5, 2), []), "an NPC cannot spawn in a tree")
+	_ok(not HgNpcHazards.valid_spawn(grid, Vector2i(4, 4), []), "an NPC cannot spawn in sand")
+	_ok(HgNpcHazards.valid_spawn(grid, Vector2i(3, 1), []), "an NPC can spawn on fairway")
+	_ok(HgNpcHazards.valid_spawn(grid, Vector2i(9, 4), []), "an NPC can spawn on cart-path rock")
+	_ok(not HgNpcHazards.valid_spawn(grid, Vector2i(3, 1), [Vector2i(3, 1)]), "an NPC cannot spawn on a golfer square")
+
+	grid.npc_spawn_zone = [Vector2i(2, 5)]
+	_ok(HgNpcHazards.valid_spawn(grid, Vector2i(2, 5), []), "a spawn-zone fairway square is valid")
+	_ok(not HgNpcHazards.valid_spawn(grid, Vector2i(3, 1), []), "a square outside the spawn zone is rejected")
+	grid.npc_spawn_zone = []
+
+	var always := _config()
+	always.data["npc_event_chance"] = 1.0
+	always.data["npc_events_enabled"] = true
+	var first := HgMatchState.new(always, 44)
+	first.start_solo(_colton(), _open_grid(), "pink")
+	_ok(first.grid.npcs.size() == 1, "a sure NPC event places one NPC")
+	var placed: Vector2i = first.grid.npcs[0]["cell"]
+	_ok(HgNpcHazards.valid_spawn(_open_grid(), placed, [first.current()["ball"]]), "the placed NPC uses a valid square")
+	var second := HgMatchState.new(always, 44)
+	second.start_solo(_colton(), _open_grid(), "pink")
+	_ok(second.grid.npcs.size() == 1 and second.grid.npcs[0]["cell"] == placed and second.grid.npcs[0]["kind"] == first.grid.npcs[0]["kind"], "NPC placement repeats for the same seed")
+
+	var never := _config()
+	never.data["npc_events_enabled"] = false
+	var quiet := HgMatchState.new(never, 44)
+	quiet.start_solo(_colton(), _open_grid(), "pink")
+	_ok(quiet.grid.npcs.is_empty(), "npc_events_enabled false skips the event")
+
+	var zero := _config()
+	zero.data["npc_event_chance"] = 0.0
+	var none := HgMatchState.new(zero, 44)
+	none.start_solo(_colton(), _open_grid(), "pink")
+	_ok(none.grid.npcs.is_empty(), "npc_event_chance 0 skips the event")
+
+	var zoned_hole := _open_grid()
+	zoned_hole.npc_spawn_zone = [Vector2i(2, 5)]
+	var zoned := HgMatchState.new(always, 9)
+	zoned.start_solo(_colton(), zoned_hole, "pink")
+	_ok(zoned.grid.npcs.size() == 1 and zoned.grid.npcs[0]["cell"] == Vector2i(2, 5), "a spawn zone pins the NPC to its only valid square")
+
+	HgMapBuilder.pending_npcs = [{"kind": "maintenance", "x": 4, "y": 1}]
+	var manual := HgMatchState.new(never, 3)
+	manual.start_solo(_colton(), _open_grid(), "pink")
+	_ok(manual.grid.has_npc(Vector2i(4, 1)) and str(manual.grid.npc_at(Vector2i(4, 1)).get("kind", "")) == "maintenance", "playtest NPCs are placed even when the random event is off")
+	_ok(HgMapBuilder.pending_npcs.is_empty(), "playtest NPCs are consumed when the hole starts")
+
+	var bounce_grid := _open_grid()
+	bounce_grid.place_npc("cart_girl", Vector2i(6, 1))
+	_ok(bounce_grid.is_bounce_surface(Vector2i(6, 1)), "an NPC square is a bounce surface")
+	var npc_bounce_seen := false
+	for seed in range(1, 200):
+		var engine := HgShotEngine.new(_config(), bounce_grid, HgRng.new(seed))
+		var result := engine.resolve(_colton(), Vector2i(2, 1), {
+			"club": "wedge",
+			"target_x": 6,
+			"target_y": 1,
+			"shape": "straight",
+			"shape_spaces": 0,
+		}, "calm")
+		if result.get("ok", false) and result.get("npc_bounce", false):
+			npc_bounce_seen = true
+			_ok(result.get("rock_bounces", []).size() > 0, "landing on an NPC records a rock-style bounce")
+			var end_cell: Vector2i = result.get("landing", Vector2i(-1, -1))
+			_ok(not bounce_grid.in_bounds(end_cell) or not bounce_grid.is_bounce_surface(end_cell), "an NPC bounce ends off the bounce surface or off the board")
+			break
+	_ok(npc_bounce_seen, "a shot landed on the Cart Girl in the seeded search")
+
+	var odds_grid := _open_grid()
+	odds_grid.place_npc("maintenance", Vector2i(4, 1))
+	var odds_engine := HgShotEngine.new(_config(), odds_grid, HgRng.new(2))
+	var preview := odds_engine.preview(_colton(), Vector2i(1, 1), {
+		"club": "wedge",
+		"target_x": 4,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	var odds: Dictionary = preview.get("landing_odds", {})
+	var cells: Dictionary = odds.get("cells", {})
+	_ok(preview.get("ok", false) and odds.get("ok", false), "preview odds include an NPC on the aim square")
+	_ok(float(cells.get(Vector2i(4, 1), 0.0)) < 0.0000001, "landing odds move mass off the NPC square")
+	var mass := float(odds.get("off_map", 0.0))
+	for key in cells.keys():
+		mass += float(cells[key])
+	_ok(_near(mass, 1.0, 0.0000001), "NPC bounce odds still sum to 1")
+
+	var hole_state := HgMatchState.new(always, 12)
+	hole_state.start_solo(_colton(), _open_grid(), "pink")
+	_ok(hole_state.grid.npcs.size() == 1, "the NPC stays on the hole after the start")
+	hole_state._finish_hole_npcs()
+	_ok(hole_state.grid.npcs.is_empty(), "NPCs are removed when the hole ends")
+
+	var saved := HgMapBuilder.normalize_hole({
+		"rows": ["PFFG"],
+		"npc_spawn_zone": [[1, 0]],
+		"playtest_npcs": [{"kind": "cart_girl", "x": 2, "y": 0}],
+	})
+	_ok(saved.get("npc_spawn_zone", []).size() == 1, "the map builder keeps an NPC spawn zone")
+	_ok(saved.get("playtest_npcs", []).size() == 1, "the map builder keeps playtest NPCs")
 
