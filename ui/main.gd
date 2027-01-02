@@ -771,6 +771,8 @@ func _terrain_color(terrain: String) -> Color:
 	match terrain:
 		"F":
 			return Color(0.28, 0.62, 0.28)
+		"C":
+			return Color(0.42, 0.78, 0.38)
 		"R":
 			return Color(0.62, 0.74, 0.48)
 		"T":

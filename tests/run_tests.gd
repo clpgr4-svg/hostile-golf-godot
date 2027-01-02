@@ -44,6 +44,7 @@ func _init() -> void:
 	_test_ability_sponsorship()
 	_test_tree_rough_and_layers()
 	_test_rock_docs_have_no_bounce_cap()
+	_test_fringe_terrain_and_course_boards()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -1533,7 +1534,7 @@ func _test_tree_rough_and_layers() -> void:
 			rooted_warn = true
 	_ok(not rooted_warn, "a tree beside rough does not warn")
 
-	_ok(HgMapBuilder.RENDER_LAYER_ORDER == ["R", "F", "S", "G", "K", "NPC", "CART"], "render layers run from rough up to rock, NPCs, and carts")
+	_ok(HgMapBuilder.RENDER_LAYER_ORDER == ["R", "F", "C", "W", "S", "G", "K", "NPC", "CART"], "render layers run from rough up through fringe, water, sand, green, and rock")
 
 
 func _test_rock_docs_have_no_bounce_cap() -> void:
@@ -1543,4 +1544,75 @@ func _test_rock_docs_have_no_bounce_cap() -> void:
 	_ok(not readme.contains("12 bounce") and not readme.contains("12-bounce") and not readme.contains("rock_max_bounces"), "README does not mention a 12-bounce cap")
 	_ok(not rules.contains("12 bounce") and not rules.contains("12-bounce") and not rules.contains("rock_max_bounces"), "rules config does not mention a 12-bounce cap")
 	_ok(readme.contains("there is no bounce cap"), "README states that rock bounces have no cap")
+
+
+func _test_fringe_terrain_and_course_boards() -> void:
+	var fringe_hole := HgMapBuilder.normalize_hole({
+		"name": "Fringe Test",
+		"hole": 1,
+		"par": 3,
+		"width": 8,
+		"height": 6,
+		"rows": [
+			"BBBBBBBB",
+			"PFFFFCGB",
+			"RFFFFCGB",
+			"RFFFFCCB",
+			"UUFFFFRB",
+			"BBBBBBBB",
+		],
+	})
+	var fringe_check := HgMapBuilder.validate_hole(fringe_hole)
+	_ok(fringe_check.get("ok", false), "fringe terrain is a legal map square")
+	var grid := HgGridMap.new()
+	grid.apply_dict(fringe_hole)
+	_ok(grid.lie_kind(Vector2i(5, 1), _config()) == "smooth", "fringe is a smooth lie")
+	_ok(grid.can_fringe_putt(Vector2i(5, 1), _config()), "fringe beside the green can declare a fringe putt")
+	_ok(not grid.can_fringe_putt(Vector2i(5, 4), _config()), "rough away from the green cannot fringe putt")
+	_ok(HgMapBuilder.TERRAIN.has("C") and HgMapBuilder.LEGEND.get("C", "") == "fringe", "builder lists fringe as terrain C")
+
+	var wide := HgMapBuilder.blank_hole(150, 110)
+	_ok(int(wide.get("width", 0)) == 150 and int(wide.get("height", 0)) == 110, "map builder accepts an 18-hole canvas size")
+	var capped := HgMapBuilder.blank_hole(200, 200)
+	_ok(int(capped.get("width", 0)) == HgMapBuilder.MAX_WIDTH and int(capped.get("height", 0)) == HgMapBuilder.MAX_HEIGHT, "map builder clamps oversized canvases to the raised cap")
+
+	var board := HgMapBuilder.normalize_hole({
+		"name": "Shared Board",
+		"hole": 1,
+		"par": 4,
+		"width": 12,
+		"height": 6,
+		"active_hole": 1,
+		"rows": [
+			"BBBBBBBBBBBB",
+			"PFFFFFFGGRRB",
+			"RFFFFFFGGRRB",
+			"RFFFFFFFFFRB",
+			"UUFFFFFFFFFB",
+			"BBBBBBBBBBBB",
+		],
+		"hole_owner": [
+			"000000000000",
+			"111111122222",
+			"111111122222",
+			"111111122222",
+			"111111122222",
+			"000000000000",
+		],
+	})
+	var board_grid := HgGridMap.new()
+	board_grid.apply_dict(board)
+	_ok(board_grid.owner_at(Vector2i(2, 1)) == 1 and board_grid.owner_at(Vector2i(9, 1)) == 2, "shared board records which hole owns each square")
+	_ok(board_grid.crosses_other_hole(Vector2i(9, 1)), "another hole's rough is outside the active hole")
+	_ok(not board_grid.crosses_other_hole(Vector2i(7, 1)), "another hole's green stays playable")
+	_ok(board_grid.lie_kind(Vector2i(7, 1), _config()) == "smooth", "another hole's green is a smooth lie")
+	_ok(board_grid.green_cells.size() == 0, "the active hole keeps only its own green cells")
+
+	var engine := HgShotEngine.new(_config(), board_grid, HgRng.new(7))
+	var cross := engine.plan_only(_colton(), Vector2i(0, 1), {"club": "driver", "target_x": 9, "target_y": 1, "shape": "straight", "shape_spaces": 0}, "calm")
+	_ok(not cross.get("ok", true), "a shot may not cross into another hole")
+	var own := engine.plan_only(_colton(), Vector2i(0, 1), {"club": "driver", "target_x": 6, "target_y": 1, "shape": "straight", "shape_spaces": 0}, "calm")
+	_ok(own.get("ok", false), "a shot that stays on the active hole is legal")
+	var to_green := engine.plan_only(_colton(), Vector2i(6, 1), {"club": "wedge", "target_x": 7, "target_y": 1, "shape": "straight", "shape_spaces": 0}, "calm")
+	_ok(to_green.get("ok", false), "a shot may finish on another hole's green")
 

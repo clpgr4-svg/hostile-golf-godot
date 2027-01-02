@@ -82,7 +82,7 @@ func resolve(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: St
 	landing = rock["cell"]
 	result["landing"] = landing
 
-	if not grid.in_bounds(landing) or grid.terrain_at(landing) == "W" or grid.terrain_at(landing) == "B":
+	if not grid.in_bounds(landing) or grid.terrain_at(landing) == "W" or grid.terrain_at(landing) == "B" or grid.crosses_other_hole(landing):
 		result["outcome"] = "ob"
 		result["penalty"] = 1
 		result["ball"] = start
@@ -229,6 +229,9 @@ func _plan(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: Stri
 		return _fail("That target is beyond this club's range.")
 
 	var path: Array = grid.trajectory(start, target, shape_dir, shape_spaces)
+	for path_cell in path:
+		if grid.crosses_other_hole(path_cell):
+			return _fail("That shot crosses into another hole.")
 	var first_tree := grid.first_tree_on_path(path)
 	var tree_triggered := first_tree.x >= 0
 	var printed_tree := int(club.get("tree", 0))

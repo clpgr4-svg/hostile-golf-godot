@@ -10,7 +10,7 @@
   "off_map_is_out_of_bounds": true,
   "target_must_be_on_map": true,
   "fringe_adjacency": "eight",
-  "fringe_surfaces": ["F", "R"],
+  "fringe_surfaces": ["F", "R", "C"],
   "other_hole_green_is_smooth": true,
   "rock_bounce_spaces": 3,
   "rock_blank_uses_original_shot_direction": true,

@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Per-player golf carts. Parking defaults are assumptions Phil can change.
 
-const PARK_TERRAIN := ["F", "R", "S", "K"]
+const PARK_TERRAIN := ["F", "C", "R", "S", "K"]
 const COLORS := [
 	Color(0.95, 0.45, 0.70),
 	Color(0.25, 0.55, 0.95),

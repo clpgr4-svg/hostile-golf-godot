@@ -7,11 +7,14 @@ extends RefCounted
 const HOLES_DIR := "user://custom_holes"
 const COURSES_PATH := "user://custom_courses.json"
 const OFFICIAL_HOLE_PATH := "res://data/holes/origin_a_hole_1.json"
-const TERRAIN := ["P", "U", "F", "R", "T", "S", "W", "B", "K", "G"]
+const MAX_WIDTH := 180
+const MAX_HEIGHT := 140
+const TERRAIN := ["P", "U", "F", "C", "R", "T", "S", "W", "B", "K", "G"]
 const TERRAIN_NAMES := {
 	"P": "Pink tee",
 	"U": "Purple tee",
 	"F": "Fairway",
+	"C": "Fringe",
 	"R": "Rough",
 	"T": "Tree",
 	"S": "Sand",
@@ -21,9 +24,10 @@ const TERRAIN_NAMES := {
 	"G": "Green",
 }
 ## Bottom to top. Rock, NPCs, and player carts sit above the ground layers.
-const RENDER_LAYER_ORDER := ["R", "F", "S", "G", "K", "NPC", "CART"]
+const RENDER_LAYER_ORDER := ["R", "F", "C", "W", "S", "G", "K", "NPC", "CART"]
 const LEGEND := {
 	"F": "fairway",
+	"C": "fringe",
 	"R": "rough",
 	"T": "tree",
 	"S": "sand",
@@ -41,8 +45,8 @@ static var pending_npcs: Array = []
 
 
 static func blank_hole(width: int, height: int, fill: String = "R") -> Dictionary:
-	var safe_width := clampi(width, 4, 120)
-	var safe_height := clampi(height, 4, 80)
+	var safe_width := clampi(width, 4, MAX_WIDTH)
+	var safe_height := clampi(height, 4, MAX_HEIGHT)
 	var terrain := fill if TERRAIN.has(fill) else "R"
 	var rows: Array = []
 	var row := terrain.repeat(safe_width)
@@ -105,6 +109,21 @@ static func normalize_hole(hole: Dictionary) -> Dictionary:
 		out["npc_spawn_zone"] = []
 	if typeof(out.get("playtest_npcs", [])) != TYPE_ARRAY:
 		out["playtest_npcs"] = []
+	if out.has("hole_owner"):
+		var owners: Array = []
+		for row in out.get("hole_owner", []):
+			var owner_row := str(row)
+			if owner_row.length() < width:
+				owner_row += "0".repeat(width - owner_row.length())
+			elif owner_row.length() > width:
+				owner_row = owner_row.substr(0, width)
+			owners.append(owner_row)
+		while owners.size() < height:
+			owners.append("0".repeat(maxi(width, 1)))
+		if owners.size() > height:
+			owners.resize(height)
+		out["hole_owner"] = owners
+		out["active_hole"] = int(out.get("active_hole", out.get("hole", 1)))
 	_sync_markers(out)
 	return out
 
@@ -485,8 +504,37 @@ static func _sync_markers(hole: Dictionary) -> void:
 				purple.append([x, y])
 			elif terrain == "G":
 				greens.append([x, y])
+	if hole.has("hole_owner"):
+		var active := int(hole.get("active_hole", hole.get("hole", 1)))
+		var owners: Array = hole.get("hole_owner", [])
+		pink = _owned_markers(pink, owners, active)
+		purple = _owned_markers(purple, owners, active)
+		greens = _owned_markers(greens, owners, active)
 	hole["tees"] = {"pink": pink, "purple": purple}
 	hole["green_cells"] = greens
+
+
+static func _owned_markers(markers: Array, owners: Array, active: int) -> Array:
+	var kept: Array = []
+	for marker in markers:
+		var x := int(marker[0])
+		var y := int(marker[1])
+		if y < 0 or y >= owners.size():
+			continue
+		var row := str(owners[y])
+		if x < 0 or x >= row.length():
+			continue
+		if _owner_code(row.substr(x, 1)) == active:
+			kept.append(marker)
+	return kept
+
+
+static func _owner_code(code: String) -> int:
+	if code >= "0" and code <= "9":
+		return int(code)
+	if code >= "A" and code <= "I":
+		return 10 + (code.unicode_at(0) - "A".unicode_at(0))
+	return 0
 
 
 static func _trees_off_rough(hole: Dictionary) -> Array:

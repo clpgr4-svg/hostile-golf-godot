@@ -4,6 +4,7 @@ extends Control
 
 const TERRAIN_COLORS := {
 	"F": Color(0.28, 0.62, 0.28),
+	"C": Color(0.42, 0.78, 0.38),
 	"R": Color(0.62, 0.74, 0.48),
 	"T": Color(0.08, 0.28, 0.12),
 	"S": Color(0.82, 0.68, 0.28),
@@ -132,8 +133,8 @@ func _build_ui() -> void:
 	right.add_child(_button("New hole", _new_hole))
 	right.add_child(_button("Duplicate selected to edit", _duplicate_selected))
 
-	width_spin = _spin(4, 120, 24, "Width ")
-	height_spin = _spin(4, 80, 16, "Height ")
+	width_spin = _spin(4, HgMapBuilder.MAX_WIDTH, 24, "Width ")
+	height_spin = _spin(4, HgMapBuilder.MAX_HEIGHT, 16, "Height ")
 	right.add_child(width_spin)
 	right.add_child(height_spin)
 	right.add_child(_button("Create grid", _create_grid))

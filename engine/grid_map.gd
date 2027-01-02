@@ -14,6 +14,8 @@ var raw: Dictionary = {}
 var npcs: Array = []
 var npc_spawn_zone: Array = []
 var carts: Array = []
+var hole_owner: PackedStringArray = PackedStringArray()
+var active_hole: int = 0
 
 
 static func load_json(path: String) -> HgGridMap:
@@ -65,6 +67,28 @@ func apply_dict(parsed: Dictionary) -> void:
 	npc_spawn_zone = _cells(parsed.get("npc_spawn_zone", []))
 	npcs = []
 	carts = []
+	hole_owner = PackedStringArray()
+	for row in parsed.get("hole_owner", []):
+		hole_owner.append(str(row))
+	active_hole = int(parsed.get("active_hole", parsed.get("hole", 0)))
+	if not hole_owner.is_empty() and active_hole > 0:
+		var owned_green: Array = []
+		for cell in green_cells:
+			if owner_at(cell) == active_hole:
+				owned_green.append(cell)
+		green_cells = owned_green
+		var owned_pink: Array = []
+		for cell in pink_tees:
+			if owner_at(cell) == active_hole:
+				owned_pink.append(cell)
+		if not owned_pink.is_empty():
+			pink_tees = owned_pink
+		var owned_purple: Array = []
+		for cell in purple_tees:
+			if owner_at(cell) == active_hole:
+				owned_purple.append(cell)
+		if not owned_purple.is_empty():
+			purple_tees = owned_purple
 	for item in parsed.get("playtest_npcs", []):
 		if typeof(item) == TYPE_DICTIONARY:
 			npcs.append({
@@ -101,7 +125,7 @@ func is_any_green(cell: Vector2i) -> bool:
 func lie_kind(cell: Vector2i, config: HgRulesConfig) -> String:
 	var terrain := terrain_at(cell)
 	match terrain:
-		"P", "U", "F":
+		"P", "U", "F", "C":
 			return "smooth"
 		"G":
 			if is_current_green(cell):
@@ -253,8 +277,33 @@ func clear_npcs() -> void:
 	npcs.clear()
 
 
+func owner_at(cell: Vector2i) -> int:
+	if hole_owner.is_empty() or cell.y < 0 or cell.y >= hole_owner.size():
+		return 0
+	var row := hole_owner[cell.y]
+	if cell.x < 0 or cell.x >= row.length():
+		return 0
+	var code := row.substr(cell.x, 1)
+	if code < "0" or code > "9":
+		if code >= "A" and code <= "I":
+			return 10 + (code.unicode_at(0) - "A".unicode_at(0))
+		return 0
+	return int(code)
+
+
+func crosses_other_hole(cell: Vector2i) -> bool:
+	if hole_owner.is_empty() or active_hole <= 0:
+		return false
+	var owner := owner_at(cell)
+	if owner <= 0 or owner == active_hole:
+		return false
+	return terrain_at(cell) != "G"
+
+
 func can_fringe_putt(cell: Vector2i, config: HgRulesConfig) -> bool:
-	var surfaces: Array = config.get_value("fringe_surfaces", ["F", "R"])
+	var surfaces: Array = config.get_value("fringe_surfaces", ["F", "R", "C"])
+	if terrain_at(cell) == "C" and adjacent_to_current_green(cell, str(config.get_value("fringe_adjacency", "eight")) == "eight"):
+		return true
 	if not surfaces.has(terrain_at(cell)):
 		return false
 	var eight := str(config.get_value("fringe_adjacency", "eight")) == "eight"
