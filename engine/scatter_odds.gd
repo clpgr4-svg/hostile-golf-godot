@@ -103,6 +103,7 @@ static func for_plan(plan: Dictionary, grid: HgGridMap, weather: String) -> Dict
 	var rough := 0.0
 	var rock := 0.0
 	var npc := 0.0
+	var cart := 0.0
 	var other := 0.0
 	var peak := 0.0
 
@@ -132,6 +133,8 @@ static func for_plan(plan: Dictionary, grid: HgGridMap, weather: String) -> Dict
 			rough += probability
 		elif grid.has_npc(cell):
 			npc += probability
+		elif grid.has_cart(cell):
+			cart += probability
 		elif terrain == "K":
 			rock += probability
 		else:
@@ -167,6 +170,7 @@ static func for_plan(plan: Dictionary, grid: HgGridMap, weather: String) -> Dict
 			"rough": rough,
 			"rock": rock,
 			"npc": npc,
+			"cart": cart,
 			"other": other,
 		},
 	}

@@ -73,6 +73,7 @@ func start_match(golfers: Array, hole: HgGridMap, tee_colors: Array = []) -> Dic
 	awaiting_deadeye = false
 	log_lines = ["%s. Weather: %s." % [grid.hole_name, weather_label()]]
 	_place_hole_npcs()
+	_park_player_carts()
 	_skip_finished_field_players()
 	return {"ok": true}
 
@@ -101,6 +102,7 @@ func preview_shot(request: Dictionary) -> Dictionary:
 	var player := current()
 	if phase != "field" or player.get("putting", false) or player.get("holed", false):
 		return {"ok": false, "error": "No field shot is available."}
+	_park_player_carts()
 	return engine.preview(player["golfer"], player["ball"], request, _shot_weather())
 
 
@@ -109,6 +111,7 @@ func commit_shot(request: Dictionary) -> Dictionary:
 	var plan := preview_shot(request)
 	if not plan.get("ok", false):
 		return plan
+	_park_player_carts()
 	_store_mulligan_snapshot(player)
 	last_shot_request = request.duplicate(true)
 	last_shot_lost_ball = false
@@ -254,8 +257,10 @@ func _apply_shot_result(player: Dictionary, result: Dictionary) -> Dictionary:
 		player["ball"] = result["ball"]
 		result["strokes"] = player["strokes"]
 		# Immediate reshoot: same player stays current.
+		_park_player_carts()
 		return result
 	player["ball"] = result["ball"]
+	_park_player_carts()
 	if result.get("holed", false):
 		player["holed"] = true
 		player["putting"] = false
@@ -285,7 +290,7 @@ func _advance_after_field_action() -> void:
 func _begin_putting_or_finish() -> void:
 	if _all_holed():
 		phase = "complete"
-		_finish_hole_npcs()
+		_finish_hole_hazards()
 		_log_line("Hole complete.")
 		return
 	phase = "putting"
@@ -297,7 +302,7 @@ func _begin_putting_or_finish() -> void:
 func _advance_putting() -> void:
 	if _all_holed():
 		phase = "complete"
-		_finish_hole_npcs()
+		_finish_hole_hazards()
 		_log_line("Hole complete.")
 		return
 	_advance_seat()
@@ -376,7 +381,12 @@ func _log_shot(player: Dictionary, result: Dictionary) -> void:
 		_log_line("TREE %s -> %s" % [str(result.get("tree_faces", [])), "hit" if result.get("tree_hit", false) else "clear"])
 	_log_line("SCATTER %s offset (%s, %s)" % [str(result.get("scatter_faces", [])), str(result.get("scatter", {}).get("dx", 0)), str(result.get("scatter", {}).get("dy", 0))])
 	if result.get("rock_bounces", []).size() > 0:
-		_log_line("ROCK bounces: %d" % result["rock_bounces"].size())
+		if result.get("cart_bounce", false):
+			_log_line("CART bounces: %d" % result["rock_bounces"].size())
+		elif result.get("npc_bounce", false):
+			_log_line("NPC bounces: %d" % result["rock_bounces"].size())
+		else:
+			_log_line("ROCK bounces: %d" % result["rock_bounces"].size())
 	if result.get("approach_faces", []).size() > 0:
 		_log_line("APPROACH %s" % str(result.get("approach_faces", [])))
 	_log_line(str(result.get("summary", "")))
@@ -403,8 +413,22 @@ func _place_hole_npcs() -> void:
 
 
 func _finish_hole_npcs() -> void:
+	_finish_hole_hazards()
+
+
+func _finish_hole_hazards() -> void:
 	if grid != null:
 		grid.clear_npcs()
+		grid.clear_carts()
+
+
+func _park_player_carts() -> void:
+	if grid == null:
+		return
+	if not HgPlayerCarts.enabled(config, players.size()):
+		grid.clear_carts()
+		return
+	HgPlayerCarts.park_all(grid, players)
 
 
 func _shot_weather() -> String:
@@ -442,5 +466,6 @@ func use_mulligan() -> Dictionary:
 	pending_shot = {}
 	last_shot_lost_ball = false
 	mulligan_snapshot = {}
+	_park_player_carts()
 	_log_line("%s takes a Mulligan and replays the shot." % player["golfer"].golfer_name)
 	return {"ok": true}

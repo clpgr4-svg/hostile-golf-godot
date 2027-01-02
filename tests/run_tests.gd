@@ -39,6 +39,7 @@ func _init() -> void:
 	_test_campaign_seeded_run_and_save()
 	_test_campaign_ai_hole()
 	_test_npc_hazards()
+	_test_player_carts()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -797,7 +798,7 @@ func _test_scatter_odds_follow_shot_plan() -> void:
 	_ok(int(long_drive.get("landing_odds", {}).get("scatter_dice", 0)) == int(long_drive.get("scatter_dice", -1)), "Big Hitter odds use the beyond-range dice")
 
 	var summary: Dictionary = straight.get("landing_odds", {}).get("summary", {})
-	var terrain_mass := float(summary.get("green", 0.0)) + float(summary.get("water_ob", 0.0)) + float(summary.get("sand", 0.0)) + float(summary.get("rough", 0.0)) + float(summary.get("rock", 0.0)) + float(summary.get("npc", 0.0)) + float(summary.get("other", 0.0))
+	var terrain_mass := float(summary.get("green", 0.0)) + float(summary.get("water_ob", 0.0)) + float(summary.get("sand", 0.0)) + float(summary.get("rough", 0.0)) + float(summary.get("rock", 0.0)) + float(summary.get("npc", 0.0)) + float(summary.get("cart", 0.0)) + float(summary.get("other", 0.0))
 	_ok(_near(terrain_mass, 1.0, 0.0000001), "landing summary terrain chances sum to 1")
 	_ok(float(summary.get("within_1", 0.0)) + 0.0000001 >= float(summary.get("on_target", 0.0)), "within 1 square includes the on-target chance")
 
@@ -1192,4 +1193,164 @@ func _test_npc_hazards() -> void:
 	})
 	_ok(saved.get("npc_spawn_zone", []).size() == 1, "the map builder keeps an NPC spawn zone")
 	_ok(saved.get("playtest_npcs", []).size() == 1, "the map builder keeps playtest NPCs")
+
+
+func _cart_config(enabled = "auto") -> HgRulesConfig:
+	var config := _config()
+	config.data["player_carts_enabled"] = enabled
+	config.data["npc_events_enabled"] = false
+	return config
+
+
+func _test_player_carts() -> void:
+	_ok(str(_config().get_value("player_carts_enabled", "")) == "auto", "player carts default to auto")
+	_ok(not HgPlayerCarts.enabled(_cart_config("auto"), 1), "auto carts stay off in solo")
+	_ok(HgPlayerCarts.enabled(_cart_config("auto"), 2), "auto carts turn on for two players")
+	_ok(HgPlayerCarts.enabled(_cart_config(true), 1), "player_carts_enabled true turns carts on in solo")
+	_ok(not HgPlayerCarts.enabled(_cart_config(false), 4), "player_carts_enabled false turns carts off in a foursome")
+
+	var solo := HgMatchState.new(_cart_config("auto"), 8)
+	solo.start_solo(_colton(), _open_grid(), "pink")
+	_ok(solo.grid.carts.is_empty(), "a solo hole starts with no carts")
+
+	var pair := HgMatchState.new(_cart_config("auto"), 8)
+	var pair_started := pair.start_match([_colton(), _golfer_named("ryan")], _open_grid(), ["pink", "pink"])
+	_ok(pair_started.get("ok", false), "a two-player hole starts")
+	_ok(pair.grid.carts.size() == 2, "a two-player hole parks two carts")
+
+	var foursome := HgMatchState.new(_cart_config("auto"), 8)
+	var four_started := foursome.start_match([
+		_colton(),
+		_golfer_named("ryan"),
+		_golfer_named("phil"),
+		_golfer_named("chris"),
+	], _open_grid(), ["pink", "pink", "pink", "pink"])
+	_ok(four_started.get("ok", false), "a foursome starts")
+	_ok(foursome.grid.carts.size() == 4, "a foursome parks four carts")
+
+	var grid := _open_grid()
+	var ball := Vector2i(5, 5)
+	var flag := HgPlayerCarts.flag_cell(grid, ball)
+	var behind := HgPlayerCarts.behind_cell(grid, ball)
+	var expected_behind := ball + Vector2i(-signi(flag.x - ball.x), -signi(flag.y - ball.y))
+	_ok(behind == expected_behind, "the preferred cart square sits behind the ball relative to the flag")
+	var occupied := [ball]
+	var parked := HgPlayerCarts.park_cell(grid, ball, occupied)
+	_ok(parked == behind, "a cart parks on the preferred behind square when it is valid")
+	_ok(grid.chebyshev(parked, ball) == 1, "a cart parks one square from its owner's ball")
+
+	var blocked := _open_grid()
+	var blocked_row := blocked.rows[behind.y]
+	blocked.rows[behind.y] = blocked_row.substr(0, behind.x) + "T" + blocked_row.substr(behind.x + 1)
+	var blocked_park := HgPlayerCarts.park_cell(blocked, ball, [ball])
+	_ok(blocked_park != behind, "a cart leaves the behind square when that square is a tree")
+	_ok(HgPlayerCarts.valid_park(blocked, blocked_park, [ball]), "the fallback cart square is valid")
+	_ok(blocked.chebyshev(blocked_park, ball) == 1, "the fallback cart square is still next to the ball")
+
+	var green_park := HgPlayerCarts.park_cell(grid, Vector2i(10, 4), [Vector2i(10, 4)])
+	_ok(green_park.x >= 0 and not grid.is_any_green(green_park), "a ball on the green parks its cart off the green")
+	_ok(HgPlayerCarts.valid_park(grid, green_park, [Vector2i(10, 4)]), "the green-side cart square is valid")
+
+	_ok(not HgPlayerCarts.valid_park(grid, Vector2i(0, 1), []), "a cart cannot park on the tee")
+	_ok(not HgPlayerCarts.valid_park(grid, Vector2i(10, 4), []), "a cart cannot park on the green")
+	_ok(not HgPlayerCarts.valid_park(grid, Vector2i(8, 3), []), "a cart cannot park in water")
+	_ok(not HgPlayerCarts.valid_park(grid, Vector2i(5, 2), []), "a cart cannot park in a tree")
+	_ok(HgPlayerCarts.valid_park(grid, Vector2i(4, 4), []), "a cart can park in sand")
+	_ok(HgPlayerCarts.valid_park(grid, Vector2i(9, 4), []), "a cart can park on cart-path rock")
+	grid.place_npc("cart_girl", Vector2i(3, 5))
+	_ok(not HgPlayerCarts.valid_park(grid, Vector2i(3, 5), []), "a cart cannot park on an NPC")
+	grid.place_cart(0, Vector2i(2, 5), HgPlayerCarts.color_for(0))
+	_ok(not HgPlayerCarts.valid_park(grid, Vector2i(2, 5), []), "a cart cannot park on another cart")
+	_ok(not HgPlayerCarts.valid_park(grid, Vector2i(5, 5), [Vector2i(5, 5)]), "a cart cannot park on a ball")
+
+	for cart in pair.grid.carts:
+		var owner := int(cart.get("owner", -1))
+		var owner_ball: Vector2i = pair.players[owner]["ball"]
+		_ok(pair.grid.chebyshev(cart["cell"], owner_ball) == 1, "each starting cart sits beside its owner's ball")
+		_ok(not pair.grid.is_tee(cart["cell"]) and not pair.grid.is_any_green(cart["cell"]), "starting carts stay off the tee and green")
+
+	var bounce_grid := _open_grid()
+	bounce_grid.place_cart(0, Vector2i(6, 1), HgPlayerCarts.color_for(0))
+	_ok(bounce_grid.is_bounce_surface(Vector2i(6, 1)), "a cart square is a bounce surface")
+	var cart_bounce_seen := false
+	for seed in range(1, 200):
+		var engine := HgShotEngine.new(_config(), bounce_grid, HgRng.new(seed))
+		var result := engine.resolve(_colton(), Vector2i(2, 1), {
+			"club": "wedge",
+			"target_x": 6,
+			"target_y": 1,
+			"shape": "straight",
+			"shape_spaces": 0,
+		}, "calm")
+		if result.get("ok", false) and result.get("cart_bounce", false):
+			cart_bounce_seen = true
+			_ok(result.get("rock_bounces", []).size() > 0, "landing on a cart records a rock-style bounce")
+			var end_cell: Vector2i = result.get("landing", Vector2i(-1, -1))
+			_ok(not bounce_grid.in_bounds(end_cell) or not bounce_grid.is_bounce_surface(end_cell), "a cart bounce ends off the bounce surface or off the board")
+			break
+	_ok(cart_bounce_seen, "a shot landed on a cart in the seeded search")
+
+	var own := HgMatchState.new(_cart_config(true), 11)
+	own.start_solo(_colton(), _open_grid(), "pink")
+	_ok(own.grid.carts.size() == 1, "forced carts place the solo golfer's own cart")
+	var own_cart: Vector2i = own.grid.carts[0]["cell"]
+	own.current()["ball"] = Vector2i(2, 1)
+	own._park_player_carts()
+	own_cart = own.grid.carts[0]["cell"]
+	var own_seen := false
+	for seed in range(1, 240):
+		own.rng = HgRng.new(seed)
+		own.engine.rng = own.rng
+		own.current()["ball"] = Vector2i(2, 1)
+		own._park_player_carts()
+		own_cart = own.grid.carts[0]["cell"]
+		var shot := own.commit_shot({
+			"club": "wedge",
+			"target_x": own_cart.x,
+			"target_y": own_cart.y,
+			"shape": "straight",
+			"shape_spaces": 0,
+		})
+		if shot.get("ok", false) and shot.get("cart_bounce", false):
+			own_seen = true
+			_ok(shot.get("rock_bounces", []).size() > 0, "the shooter's own cart still bounces the ball")
+			break
+	_ok(own_seen, "a shot landed on the shooter's own cart in the seeded search")
+
+	var odds_grid := _open_grid()
+	odds_grid.place_cart(1, Vector2i(4, 1), HgPlayerCarts.color_for(1))
+	var odds_engine := HgShotEngine.new(_config(), odds_grid, HgRng.new(2))
+	var preview := odds_engine.preview(_colton(), Vector2i(1, 1), {
+		"club": "wedge",
+		"target_x": 4,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	}, "calm")
+	var odds: Dictionary = preview.get("landing_odds", {})
+	var cells: Dictionary = odds.get("cells", {})
+	_ok(preview.get("ok", false) and odds.get("ok", false), "preview odds include a cart on the aim square")
+	_ok(float(cells.get(Vector2i(4, 1), 0.0)) < 0.0000001, "landing odds move mass off the cart square")
+	var mass := float(odds.get("off_map", 0.0))
+	for key in cells.keys():
+		mass += float(cells[key])
+	_ok(_near(mass, 1.0, 0.0000001), "cart bounce odds still sum to 1")
+
+	var match_preview := HgMatchState.new(_cart_config("auto"), 5)
+	match_preview.start_match([_colton(), _golfer_named("ryan")], _open_grid(), ["pink", "pink"])
+	var live := match_preview.preview_shot({
+		"club": "driver",
+		"target_x": 8,
+		"target_y": 1,
+		"shape": "straight",
+		"shape_spaces": 0,
+	})
+	_ok(live.get("ok", false), "a multiplayer preview is legal from the tee")
+	_ok(match_preview.grid.carts.size() == 2, "carts are present when the swing preview is built")
+	var live_cells: Dictionary = live.get("landing_odds", {}).get("cells", {})
+	for cart in match_preview.grid.carts:
+		_ok(float(live_cells.get(cart["cell"], 0.0)) < 0.0000001, "swing preview odds treat each cart as a bounce")
+
+	pair._finish_hole_hazards()
+	_ok(pair.grid.carts.is_empty(), "carts leave the hole when it ends")
 

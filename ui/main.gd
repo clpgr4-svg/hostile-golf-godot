@@ -657,6 +657,7 @@ func _draw() -> void:
 			var rect := Rect2(MAP_ORIGIN + Vector2(x * CELL, y * CELL), Vector2(CELL - 1, CELL - 1))
 			draw_rect(rect, _terrain_color(hole.terrain_at(Vector2i(x, y))))
 	_draw_npcs(hole)
+	_draw_carts(hole)
 	if show_landing_odds and preview.get("ok", false):
 		_draw_landing_odds(hole)
 	if preview.get("ok", false):
@@ -721,6 +722,20 @@ func _odds_color(probability: float, peak: float) -> Color:
 	if t < 0.5:
 		return low.lerp(mid, t * 2.0)
 	return mid.lerp(high, (t - 0.5) * 2.0)
+
+
+func _draw_carts(hole: HgGridMap) -> void:
+	for cart in hole.carts:
+		var cell: Vector2i = cart.get("cell", Vector2i(-1, -1))
+		if not hole.in_bounds(cell):
+			continue
+		var rect := Rect2(MAP_ORIGIN + Vector2(cell.x * CELL, cell.y * CELL), Vector2(CELL - 1, CELL - 1))
+		draw_rect(rect, Color(0.55, 0.55, 0.58))
+		var inset := rect.grow(-2)
+		var color: Color = cart.get("color", Color(0.9, 0.9, 0.9))
+		draw_rect(inset, color)
+		draw_rect(rect, Color(0.12, 0.12, 0.13), false, 1.5)
+		draw_string(ThemeDB.fallback_font, rect.position + Vector2(3, 11), "T", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.08, 0.08, 0.08))
 
 
 func _draw_npcs(hole: HgGridMap) -> void:
@@ -805,6 +820,9 @@ func _refresh_text() -> void:
 	if match_state != null and match_state.grid != null and match_state.grid.npcs.size() > 0:
 		for npc in match_state.grid.npcs:
 			lines.append("%s at %s. Landing there bounces like rock." % [HgNpcHazards.label(str(npc.get("kind", ""))), str(npc.get("cell", ""))])
+	if match_state != null and match_state.grid != null and match_state.grid.carts.size() > 0:
+		for cart in match_state.grid.carts:
+			lines.append("Cart %d at %s. Landing there bounces like rock." % [int(cart.get("owner", 0)) + 1, str(cart.get("cell", ""))])
 	if match_state != null:
 		lines.append(match_state.weather_label())
 		lines.append("Phase: %s" % match_state.phase)

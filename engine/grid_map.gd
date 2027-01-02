@@ -13,6 +13,7 @@ var green_cells: Array = []
 var raw: Dictionary = {}
 var npcs: Array = []
 var npc_spawn_zone: Array = []
+var carts: Array = []
 
 
 static func load_json(path: String) -> HgGridMap:
@@ -63,6 +64,7 @@ func apply_dict(parsed: Dictionary) -> void:
 	green_cells = _cells(parsed.get("green_cells", []))
 	npc_spawn_zone = _cells(parsed.get("npc_spawn_zone", []))
 	npcs = []
+	carts = []
 	for item in parsed.get("playtest_npcs", []):
 		if typeof(item) == TYPE_DICTIONARY:
 			npcs.append({
@@ -200,10 +202,38 @@ func has_npc(cell: Vector2i) -> bool:
 	return not npc_at(cell).is_empty()
 
 
+func cart_at(cell: Vector2i) -> Dictionary:
+	for cart in carts:
+		if cart.get("cell", Vector2i(-1, -1)) == cell:
+			return cart
+	return {}
+
+
+func has_cart(cell: Vector2i) -> bool:
+	return not cart_at(cell).is_empty()
+
+
 func is_bounce_surface(cell: Vector2i) -> bool:
 	if not in_bounds(cell):
 		return false
-	return terrain_at(cell) == "K" or has_npc(cell)
+	return terrain_at(cell) == "K" or has_npc(cell) or has_cart(cell)
+
+
+func place_cart(owner: int, cell: Vector2i, color: Color) -> void:
+	clear_cart_at(cell)
+	carts.append({"owner": owner, "cell": cell, "color": color})
+
+
+func clear_cart_at(cell: Vector2i) -> void:
+	var kept: Array = []
+	for cart in carts:
+		if cart.get("cell", Vector2i(-1, -1)) != cell:
+			kept.append(cart)
+	carts = kept
+
+
+func clear_carts() -> void:
+	carts.clear()
 
 
 func place_npc(kind: String, cell: Vector2i) -> void:

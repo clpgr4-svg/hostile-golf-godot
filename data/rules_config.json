@@ -17,6 +17,7 @@
   "npc_events_enabled": true,
   "npc_event_chance": 0.1666666667,
   "npc_occupies_squares": 1,
+  "player_carts_enabled": "auto",
   "weather_mode": "deck",
   "weather_deck": ["calm", "calm", "calm", "calm", "north", "south", "west", "east"],
   "weather_independent": {
@@ -57,6 +58,10 @@
     "Assumption: an NPC event is drawn at the start of a hole with chance 1 in 6 when npc_events_enabled is true. Cart Girl and Maintenance Guy are equally likely.",
     "Assumption: NPCs spawn on fairway, rough, or cart-path rock, never on a tee, green, water, out of bounds, tree, or a golfer's square. An empty npc_spawn_zone means any valid square.",
     "Assumption: NPCs stay for the hole and are removed when the hole ends. Placement uses the hole's seeded RNG.",
+    "Assumption: each player has a golf cart that bounces like rock. player_carts_enabled auto means carts are on in multiplayer and off in solo.",
+    "Assumption: at the start of each turn a cart parks on an adjacent square next to its owner's ball, preferring the square directly behind the ball relative to the nearest green cell used as the flag. If that square is invalid, the cart takes the next-nearest valid square.",
+    "Assumption: cart squares are fairway, rough, sand, or cart-path rock. Carts never park on a tee, green, water, out of bounds, tree, or a square holding another cart, NPC, or ball. A ball on the green parks its cart on the nearest non-green valid square.",
+    "Assumption: every cart counts for every shot, including the shooter's own cart. Carts are player-colored markers with a gray base.",
     "Weather defaults to a shuffled 8-card deck: 4 calm and 1 of each wind. Independent draws are available by setting weather_mode to independent.",
     "Field turns and putting turns follow seat order, left to right.",
     "Rough and sand range penalties are club constants taken from Colton's printed card, because the workbook has no range-penalty columns.",

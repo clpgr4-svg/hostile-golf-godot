@@ -78,6 +78,7 @@ func resolve(golfer: HgGolfer, start: Vector2i, request: Dictionary, weather: St
 	var rock := _resolve_rocks(landing, plan["shot_direction"], weather)
 	result["rock_bounces"] = rock["bounces"]
 	result["npc_bounce"] = grid.has_npc(result.get("landing_before_rock", landing))
+	result["cart_bounce"] = grid.has_cart(result.get("landing_before_rock", landing))
 	landing = rock["cell"]
 	result["landing"] = landing
 

@@ -15,7 +15,7 @@ godot --headless --path . --quit-after 2
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, the player creator mapping, budget, and save/edit/delete flow, the exact landing-odds heat map, the map builder paint, validation, and save/load flow, and the tour campaign lineup stars, set-bonus scopes, item effects, cuts, purses, strikes, and seeded run generation.
+The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, the player creator mapping, budget, and save/edit/delete flow, the exact landing-odds heat map, the map builder paint, validation, and save/load flow, the tour campaign lineup stars, set-bonus scopes, item effects, cuts, purses, strikes, and seeded run generation, NPC bounce hazards, and per-player golf carts.
 
 ## Player creator
 
@@ -62,6 +62,7 @@ Only Origin A hole 1 is digitized. The tour reuses that hole until more official
 - `engine/scatter_odds.gd` — exact scatter convolution, tree-hit weighting, and landing summaries.
 - `engine/map_builder.gd` — hole painting, validation, course grouping, and JSON save/load.
 - `engine/npc_hazards.gd` — Cart Girl and Maintenance Guy placement and bounce-surface helpers.
+- `engine/player_carts.gd` — per-player golf cart parking and bounce-surface helpers.
 - `data/campaign/catalog.json` — tour clubs, brands, items, caddies, sponsors, and events.
 - `engine/campaign_*.gd` — bag, lineup stars, set bonuses, item effects, AI field, and season flow.
 - `ui/tour.gd` and `scenes/tour.tscn` — tour map, bag, shop, events, and leaderboard.
@@ -108,6 +109,9 @@ These defaults live in `data/rules_config.json`.
 - A ball that lands on rock rolls one scatter die and moves 3 squares in that direction. A blank, or a direction ignored because of wind, moves 3 squares in the original shot direction, ignoring hook or slice. Bounces repeat until the ball lands on a non-rock square. Leaving the board is out of bounds.
 - Assumption, Phil can change: Cart Girl and Maintenance Guy are gray hard surfaces that use the same uncapped bounce rule. Each occupies 1 square. At the start of a hole, a special-event draw places one of them on 1 hole in 6, each equally likely, using the seeded RNG. Placement is a random fairway, rough, or cart-path rock square, never a tee, green, water, out of bounds, tree, or golfer square. They stay for the hole and are removed when it ends. Toggle with `npc_events_enabled` and `npc_event_chance` in `data/rules_config.json`.
 - Map Builder can paint an optional NPC spawn zone. An empty zone means any valid square. Designers can also place either NPC by hand for playtest.
+- Assumption, Phil can change: every player has a golf cart. Each cart is a gray hard surface that uses the same uncapped bounce rule. A 2-player game has 2 carts, and a foursome has 4. Carts are present whenever any shot is resolved, including the shooter's own cart.
+- Assumption, Phil can change: at the start of each turn, a cart moves to an adjacent square next to its owner's ball, preferring the square directly behind the ball relative to the nearest green cell used as the flag. If that square is not valid, the cart takes the next-nearest valid square. Valid squares are fairway, rough, sand, or cart-path rock. Carts never park on a tee box, green, water, out of bounds, tree, or a square holding another cart, NPC, or ball. When the owner's ball is on the green, the cart parks on the nearest non-green valid square.
+- Assumption, Phil can change: carts are gameplay-visible markers in player colors with a gray base. Toggle them with `player_carts_enabled` in `data/rules_config.json`. The default `auto` turns carts on in multiplayer and off in solo. Set the value to `true` or `false` to force either mode.
 - Weather defaults to a shuffled 8-card deck: 4 calm cards and 1 of each wind. Set `weather_mode` to `independent` for a 50% calm / 12.5% per wind draw.
 - Turn order is seat order, left to right. Putting uses the same order, one putt at a time.
 - Rough and sand range penalties are club constants taken from Colton's printed card, because the workbook has no range-penalty columns: wood -8/-16, long iron -6/-12, short iron -4/-8, wedge -2/-4. Driver is tee only.
