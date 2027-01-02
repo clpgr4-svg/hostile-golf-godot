@@ -20,6 +20,8 @@ const TERRAIN_NAMES := {
 	"K": "Rock",
 	"G": "Green",
 }
+## Bottom to top. Rock, NPCs, and player carts sit above the ground layers.
+const RENDER_LAYER_ORDER := ["R", "F", "S", "G", "K", "NPC", "CART"]
 const LEGEND := {
 	"F": "fairway",
 	"R": "rough",
@@ -126,7 +128,10 @@ static func set_cell(hole: Dictionary, cell: Vector2i, terrain: String) -> bool:
 		return false
 	var rows: Array = hole["rows"]
 	var row := str(rows[cell.y])
-	if row.substr(cell.x, 1) == terrain:
+	var current := row.substr(cell.x, 1)
+	if current == terrain:
+		return false
+	if terrain == "T" and current != "R" and current != "T":
 		return false
 	rows[cell.y] = row.substr(0, cell.x) + terrain + row.substr(cell.x + 1)
 	hole["rows"] = rows
@@ -232,6 +237,8 @@ static func validate_hole(hole: Dictionary) -> Dictionary:
 		warnings.append("More than one pink tee. Play currently uses the first pink tee.")
 	if purple.size() > 1:
 		warnings.append("More than one purple tee. Play currently uses the first purple tee.")
+	for tree_cell in _trees_off_rough(normalized):
+		warnings.append("Tree at %d,%d is not on rough." % [tree_cell.x, tree_cell.y])
 	return {
 		"ok": errors.is_empty(),
 		"errors": errors,
@@ -480,6 +487,49 @@ static func _sync_markers(hole: Dictionary) -> void:
 				greens.append([x, y])
 	hole["tees"] = {"pink": pink, "purple": purple}
 	hole["green_cells"] = greens
+
+
+static func _trees_off_rough(hole: Dictionary) -> Array:
+	var width := int(hole.get("width", 0))
+	var height := int(hole.get("height", 0))
+	var supported: Dictionary = {}
+	var stack: Array = []
+	for y in range(height):
+		for x in range(width):
+			var cell := Vector2i(x, y)
+			if terrain_at(hole, cell) != "T":
+				continue
+			if _touches_rough(hole, cell):
+				supported[cell] = true
+				stack.append(cell)
+	while not stack.is_empty():
+		var cell: Vector2i = stack.pop_back()
+		for oy in range(-1, 2):
+			for ox in range(-1, 2):
+				if ox == 0 and oy == 0:
+					continue
+				var next := cell + Vector2i(ox, oy)
+				if supported.has(next) or terrain_at(hole, next) != "T":
+					continue
+				supported[next] = true
+				stack.append(next)
+	var off: Array = []
+	for y in range(height):
+		for x in range(width):
+			var cell := Vector2i(x, y)
+			if terrain_at(hole, cell) == "T" and not supported.has(cell):
+				off.append(cell)
+	return off
+
+
+static func _touches_rough(hole: Dictionary, cell: Vector2i) -> bool:
+	for oy in range(-1, 2):
+		for ox in range(-1, 2):
+			if ox == 0 and oy == 0:
+				continue
+			if terrain_at(hole, cell + Vector2i(ox, oy)) == "R":
+				return true
+	return false
 
 
 static func _has_terrain(hole: Dictionary, terrain: String) -> bool:

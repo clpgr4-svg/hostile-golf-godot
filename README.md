@@ -31,7 +31,9 @@ Each of the 20 slots (5 clubs x Range, Accuracy, Shot Shaping, Approach) takes 1
 
 ## Map builder
 
-Open **Map Builder** from the play menu. Create a grid, paint terrain, and set the hole name, number, and par. Brush, fill, rectangle, and eraser are available, with undo and redo. A hole needs at least one pink tee and one green square before playtest. Custom holes save under `user://custom_holes/`. Maps and courses save in `user://custom_courses.json` and show a par total. Official Origin A data stays read-only; use **Duplicate selected to edit** to make a custom copy. An optional background image can sit under the grid, with opacity, offset, and scale for tracing course art.
+Open **Map Builder** from the play menu. Create a grid, paint terrain, and set the hole name, number, and par. Brush, fill, rectangle, and eraser are available, with undo and redo. Trees can only be painted onto rough. Validation warns when an existing tree is not on rough. A tree cell stores `T`, so the warning treats a tree as on rough when it touches rough or joins a tree group that touches rough. A hole needs at least one pink tee and one green square before playtest.
+
+Rendering layer order, bottom to top, is rough, fairway, sand, green, then rock. NPC markers and player carts draw on top of rock. `HgMapBuilder.RENDER_LAYER_ORDER` stores that order for a later edge-smoothing renderer. Custom holes save under `user://custom_holes/`. Maps and courses save in `user://custom_courses.json` and show a par total. Official Origin A data stays read-only; use **Duplicate selected to edit** to make a custom copy. An optional background image can sit under the grid, with opacity, offset, and scale for tracing course art.
 
 ## Tour campaign
 

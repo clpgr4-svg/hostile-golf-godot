@@ -42,6 +42,7 @@ func _init() -> void:
 	_test_player_carts()
 	_test_brand_colors()
 	_test_ability_sponsorship()
+	_test_tree_rough_and_layers()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -1486,4 +1487,50 @@ func _test_ability_sponsorship() -> void:
 	_ok(not bool(legacy_loaded.data.get("sponsor_unlocked", true)) and str(legacy_loaded.data.get("ability_sponsor", "missing")) == "", "a legacy save loads as unsponsored")
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _test_tree_rough_and_layers() -> void:
+	var hole := HgMapBuilder.blank_hole(8, 6, "R")
+	_ok(HgMapBuilder.set_cell(hole, Vector2i(2, 2), "T"), "a tree can be placed on rough")
+	_ok(HgMapBuilder.terrain_at(hole, Vector2i(2, 2)) == "T", "the rough square becomes a tree")
+	HgMapBuilder.set_cell(hole, Vector2i(3, 2), "F")
+	_ok(not HgMapBuilder.set_cell(hole, Vector2i(3, 2), "T"), "a tree cannot be placed on fairway")
+	_ok(HgMapBuilder.terrain_at(hole, Vector2i(3, 2)) == "F", "the fairway square stays fairway")
+	HgMapBuilder.set_cell(hole, Vector2i(4, 2), "S")
+	_ok(not HgMapBuilder.set_cell(hole, Vector2i(4, 2), "T"), "a tree cannot be placed on sand")
+	HgMapBuilder.set_cell(hole, Vector2i(5, 2), "G")
+	_ok(not HgMapBuilder.set_cell(hole, Vector2i(5, 2), "T"), "a tree cannot be placed on the green")
+	_ok(not HgMapBuilder.set_cell(hole, Vector2i(2, 2), "T"), "painting a tree onto an existing tree makes no change")
+
+	var legacy := HgMapBuilder.blank_hole(8, 6, "F")
+	legacy["name"] = "Legacy trees"
+	legacy["par"] = 3
+	HgMapBuilder.set_cell(legacy, Vector2i(1, 1), "P")
+	HgMapBuilder.set_cell(legacy, Vector2i(6, 4), "G")
+	var rows: Array = legacy["rows"]
+	var row := str(rows[2])
+	rows[2] = row.substr(0, 3) + "T" + row.substr(4)
+	legacy["rows"] = rows
+	var check := HgMapBuilder.validate_hole(legacy)
+	_ok(check["ok"], "a tree on fairway is a warning, and the hole can still be playable")
+	var warned := false
+	for warning in check["warnings"]:
+		if str(warning).contains("not on rough"):
+			warned = true
+	_ok(warned, "validation warns about a tree that is not on rough")
+
+	var rooted := HgMapBuilder.blank_hole(8, 6, "R")
+	rooted["name"] = "Rooted trees"
+	rooted["par"] = 3
+	HgMapBuilder.set_cell(rooted, Vector2i(1, 1), "P")
+	HgMapBuilder.set_cell(rooted, Vector2i(6, 4), "G")
+	HgMapBuilder.set_cell(rooted, Vector2i(3, 3), "T")
+	var rooted_check := HgMapBuilder.validate_hole(rooted)
+	var rooted_warn := false
+	for warning in rooted_check["warnings"]:
+		if str(warning).contains("not on rough"):
+			rooted_warn = true
+	_ok(not rooted_warn, "a tree beside rough does not warn")
+
+	_ok(HgMapBuilder.RENDER_LAYER_ORDER == ["R", "F", "S", "G", "K", "NPC", "CART"], "render layers run from rough up to rock, NPCs, and carts")
 

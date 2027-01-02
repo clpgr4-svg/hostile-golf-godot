@@ -531,9 +531,12 @@ func _begin_stroke(cell: Vector2i) -> void:
 	painting = true
 	_push_undo()
 	if tool == "fill":
+		var blocked := _tree_paint_blocked(cell)
 		HgMapBuilder.flood_fill(hole, cell, _paint_terrain())
 		painting = false
 		_after_edit()
+		if blocked:
+			status_label.text = "Trees can only be placed on rough."
 	elif tool == "rect":
 		rect_start = cell
 		rect_end = cell
@@ -547,10 +550,14 @@ func _end_stroke(cell: Vector2i) -> void:
 		return
 	painting = false
 	if tool == "rect" and rect_start.x >= 0:
-		HgMapBuilder.paint_rect(hole, rect_start, cell if cell.x >= 0 else rect_end, _paint_terrain())
+		var end_cell := cell if cell.x >= 0 else rect_end
+		var blocked := _paint_terrain() == "T" and (_tree_paint_blocked(rect_start) or _tree_paint_blocked(end_cell))
+		HgMapBuilder.paint_rect(hole, rect_start, end_cell, _paint_terrain())
 		rect_start = Vector2i(-1, -1)
 		rect_end = Vector2i(-1, -1)
 		_after_edit()
+		if blocked:
+			status_label.text = "Trees can only be placed on rough."
 
 
 func _apply_brush(cell: Vector2i) -> void:
@@ -560,12 +567,22 @@ func _apply_brush(cell: Vector2i) -> void:
 		_toggle_spawn_zone(cell)
 		canvas.queue_redraw()
 		return
+	var blocked := _tree_paint_blocked(cell)
 	HgMapBuilder.paint_brush(hole, cell, _paint_terrain(), brush_size)
 	_after_edit()
+	if blocked:
+		status_label.text = "Trees can only be placed on rough."
 
 
 func _paint_terrain() -> String:
 	return "R" if tool == "eraser" else terrain
+
+
+func _tree_paint_blocked(cell: Vector2i) -> bool:
+	if cell.x < 0 or _paint_terrain() != "T":
+		return false
+	var current := HgMapBuilder.terrain_at(hole, cell)
+	return current != "R" and current != "T"
 
 
 func _cell_at(pos: Vector2) -> Vector2i:
