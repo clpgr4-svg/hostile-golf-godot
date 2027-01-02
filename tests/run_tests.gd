@@ -43,6 +43,7 @@ func _init() -> void:
 	_test_brand_colors()
 	_test_ability_sponsorship()
 	_test_tree_rough_and_layers()
+	_test_rock_docs_have_no_bounce_cap()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -1533,4 +1534,13 @@ func _test_tree_rough_and_layers() -> void:
 	_ok(not rooted_warn, "a tree beside rough does not warn")
 
 	_ok(HgMapBuilder.RENDER_LAYER_ORDER == ["R", "F", "S", "G", "K", "NPC", "CART"], "render layers run from rough up to rock, NPCs, and carts")
+
+
+func _test_rock_docs_have_no_bounce_cap() -> void:
+	_ok(not _config().data.has("rock_max_bounces"), "rules config still has no rock bounce cap")
+	var readme := FileAccess.get_file_as_string("res://README.md").to_lower()
+	var rules := FileAccess.get_file_as_string("res://data/rules_config.json").to_lower()
+	_ok(not readme.contains("12 bounce") and not readme.contains("12-bounce") and not readme.contains("rock_max_bounces"), "README does not mention a 12-bounce cap")
+	_ok(not rules.contains("12 bounce") and not rules.contains("12-bounce") and not rules.contains("rock_max_bounces"), "rules config does not mention a 12-bounce cap")
+	_ok(readme.contains("there is no bounce cap"), "README states that rock bounces have no cap")
 
