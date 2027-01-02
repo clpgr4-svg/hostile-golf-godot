@@ -348,9 +348,8 @@ func _strategist_lie_ok(golfer: HgGolfer, start: Vector2i, strategist: bool) -> 
 func _resolve_rocks(landing: Vector2i, shot_direction: Vector2i, weather: String) -> Dictionary:
 	var bounces: Array = []
 	var cell := landing
-	var max_bounces := int(config.get_value("rock_max_bounces", 12))
 	var bounce_spaces := int(config.get_value("rock_bounce_spaces", 3))
-	while grid.in_bounds(cell) and grid.terrain_at(cell) == "K" and bounces.size() < max_bounces:
+	while grid.in_bounds(cell) and grid.terrain_at(cell) == "K":
 		var faces := HgDice.roll_scatter(rng, 1)
 		var face: String = faces[0]
 		var ignored := HgDice.ignored_face_for_weather(weather)
@@ -366,18 +365,6 @@ func _resolve_rocks(landing: Vector2i, shot_direction: Vector2i, weather: String
 			"to": next,
 		})
 		cell = next
-	if grid.in_bounds(cell) and grid.terrain_at(cell) == "K":
-		# Loop fallback: keep stepping in the original shot direction.
-		var guard := 0
-		while grid.in_bounds(cell) and grid.terrain_at(cell) == "K" and guard < 64:
-			cell += shot_direction * bounce_spaces
-			bounces.append({
-				"from": bounces.back()["to"] if bounces.size() > 0 else landing,
-				"face": "fallback",
-				"fallback": true,
-				"to": cell,
-			})
-			guard += 1
 	return {"cell": cell, "bounces": bounces}
 
 

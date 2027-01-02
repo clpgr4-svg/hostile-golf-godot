@@ -19,6 +19,7 @@ func _init() -> void:
 	_test_putting_chart()
 	_test_approach_and_seed()
 	_test_water_penalty_and_rock()
+	_test_rock_bounce_chain_and_edge_ob()
 	_test_pink_tee_rule()
 	_test_fringe_and_full_hole()
 	_test_creator_mapping_matches_roster()
@@ -415,6 +416,76 @@ func _test_water_penalty_and_rock() -> void:
 			_ok(result["rock_bounces"][0]["face"] != "", "rock bounce records the scatter face")
 			break
 	_ok(rock_seen, "a rock bounce occurred in the seeded search")
+	_ok(not _config().data.has("rock_max_bounces"), "rules config no longer sets a rock bounce cap")
+
+
+func _rock_chain_grid() -> HgGridMap:
+	# Rocks three squares apart so a bounce can land on the next rock.
+	var rows := PackedStringArray([
+		"FFFFFFFFFFFFFFFF",
+		"PFFFFFFFFFFFFFFR",
+		"FFFKFFKFFKFFFFFG",
+		"FFFFFFFFFFFFFFFG",
+		"UUFFFFFFFFFFFFFR",
+		"FFFFFFFFFFFFFFFF",
+	])
+	return HgGridMap.from_rows(rows, 4, [Vector2i(15, 2), Vector2i(15, 3)], [Vector2i(0, 1)], [Vector2i(0, 4)])
+
+
+func _rock_edge_grid() -> HgGridMap:
+	# Rock sits 2 squares from the east edge, so an east bounce leaves the board.
+	var rows := PackedStringArray([
+		"FFFFFFFFFF",
+		"PFFFFFFFKF",
+		"FFFFFFFFFF",
+		"UUFFFFFFFF",
+		"FFFFFFFFFF",
+	])
+	return HgGridMap.from_rows(rows, 3, [Vector2i(9, 2)], [Vector2i(0, 1)], [Vector2i(0, 3)])
+
+
+func _test_rock_bounce_chain_and_edge_ob() -> void:
+	var chain_seen := false
+	for seed in range(1, 400):
+		var engine := HgShotEngine.new(_config(), _rock_chain_grid(), HgRng.new(seed))
+		var bounce := engine._resolve_rocks(Vector2i(3, 2), Vector2i(1, 0), "calm")
+		if bounce.get("bounces", []).size() < 2:
+			continue
+		var cell: Vector2i = bounce["cell"]
+		var grid := _rock_chain_grid()
+		var left_rock := not grid.in_bounds(cell) or grid.terrain_at(cell) != "K"
+		_ok(left_rock, "a multi-bounce rock chain ends off rock or off the board")
+		_ok(bounce["bounces"].size() >= 2, "the rock chain recorded more than one bounce")
+		chain_seen = true
+		break
+	_ok(chain_seen, "a multi-bounce rock chain occurred in the seeded search")
+
+	var edge_seen := false
+	for seed in range(1, 240):
+		var match_state := HgMatchState.new(_config(), seed)
+		var started := match_state.start_solo(_colton(), _rock_edge_grid(), "pink")
+		if not started.get("ok", false):
+			continue
+		match_state.current()["ball"] = Vector2i(4, 1)
+		var before := int(match_state.current()["strokes"])
+		var result := match_state.commit_shot({
+			"club": "wedge",
+			"target_x": 8,
+			"target_y": 1,
+			"shape": "straight",
+			"shape_spaces": 0,
+		})
+		if result.get("rock_bounces", []).size() == 0:
+			continue
+		var landing: Vector2i = result.get("landing", Vector2i(-1, -1))
+		if match_state.grid.in_bounds(landing):
+			continue
+		edge_seen = true
+		_ok(result.get("outcome", "") == "ob", "a rock bounce off the board resolves as out of bounds")
+		_ok(int(match_state.current()["strokes"]) == before + 2, "an edge rock bounce costs the shot plus a penalty stroke")
+		_ok(match_state.current()["ball"] == Vector2i(4, 1), "an edge rock bounce returns the ball to the original space")
+		break
+	_ok(edge_seen, "a rock bounce left the board in the seeded search")
 
 
 func _test_pink_tee_rule() -> void:

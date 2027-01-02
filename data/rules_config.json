@@ -14,8 +14,6 @@
   "other_hole_green_is_smooth": true,
   "rock_bounce_spaces": 3,
   "rock_blank_uses_original_shot_direction": true,
-  "rock_max_bounces": 12,
-  "rock_loop_fallback": "continue_in_original_shot_direction_until_clear_or_ob",
   "weather_mode": "deck",
   "weather_deck": ["calm", "calm", "calm", "calm", "north", "south", "west", "east"],
   "weather_independent": {
@@ -51,7 +49,7 @@
     "The intended target after hook or slice must be on the map.",
     "Fringe adjacency includes diagonal neighbors.",
     "Only fairway and rough can declare a fringe putt, and only beside the current hole green.",
-    "Rock bounce loops stop after rock_max_bounces; the ball then continues 3 spaces at a time in the original shot direction until it leaves rock or goes out of bounds.",
+    "A ball on rock rolls one scatter die and moves 3 squares. A blank, or a direction ignored by wind, uses the original shot direction. Bounces repeat until the ball leaves rock. Leaving the board is out of bounds.",
     "Weather defaults to a shuffled 8-card deck: 4 calm and 1 of each wind. Independent draws are available by setting weather_mode to independent.",
     "Field turns and putting turns follow seat order, left to right.",
     "Rough and sand range penalties are club constants taken from Colton's printed card, because the workbook has no range-penalty columns.",

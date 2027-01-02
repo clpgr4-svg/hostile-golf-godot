@@ -104,7 +104,7 @@ These defaults live in `data/rules_config.json`.
 - Targeting a hazard is legal. Only the landing space is resolved.
 - Fringe adjacency includes diagonal neighbors. Only fairway or rough beside the current hole's green may declare a 3-putt.
 - Another hole's green is a smooth lie. The hole marker is visual only.
-- Rock bounce loops stop after 12 bounces. The ball then continues 3 spaces at a time in the original shot direction until it leaves the rock or goes out of bounds.
+- A ball that lands on rock rolls one scatter die and moves 3 squares in that direction. A blank, or a direction ignored because of wind, moves 3 squares in the original shot direction, ignoring hook or slice. Bounces repeat until the ball lands on a non-rock square. Leaving the board is out of bounds.
 - Weather defaults to a shuffled 8-card deck: 4 calm cards and 1 of each wind. Set `weather_mode` to `independent` for a 50% calm / 12.5% per wind draw.
 - Turn order is seat order, left to right. Putting uses the same order, one putt at a time.
 - Rough and sand range penalties are club constants taken from Colton's printed card, because the workbook has no range-penalty columns: wood -8/-16, long iron -6/-12, short iron -4/-8, wedge -2/-4. Driver is tee only.
