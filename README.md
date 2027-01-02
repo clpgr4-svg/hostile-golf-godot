@@ -37,7 +37,7 @@ Open **Map Builder** from the play menu. Create a grid, paint terrain, and set t
 
 Open **Tour Campaign** from the play menu. A season starts as a Pawn, including custom Pawns from the player creator. The golfer's printed card and ability stay fixed. Clubs are the only improvement: each club card sets the four star ratings for its lineup row, and Stock clubs use the printed row. Effective Level and tier come from the current 5-club lineup.
 
-The bag holds up to 14 clubs and must keep one of each type. The lineup can change once per hole, after the weather card. Set bonuses are tagged LINEUP or BAG. The season map branches through tournaments, Majors, the Pro Shop, Practice Range, sponsors, caddies, random events, and the Clubhouse. Events are played against 7 AI golfers. Three missed cuts end the season. A saved season lives in `user://tour_run.json`, and career unlocks live in `user://tour_meta.json`.
+The bag holds up to 14 clubs and must keep one of each type. The lineup can change once per hole, after the weather card. Set bonuses are tagged LINEUP or BAG. Brand badges, club cards, and bag rows use the colors in `data/brands.json`: Ding blue, Muzina purple, Wesley red, Kalloweigh gray with white text, and Totalist fire yellow-orange. The season map branches through tournaments, Majors, the Pro Shop, Practice Range, sponsors, caddies, random events, and the Clubhouse. Events are played against 7 AI golfers. Three missed cuts end the season. A saved season lives in `user://tour_run.json`, and career unlocks live in `user://tour_meta.json`.
 
 Only Origin A hole 1 is digitized. The tour reuses that hole until more official holes are added. Custom holes and courses from the map builder are included in the rotation when they exist.
 
@@ -63,6 +63,8 @@ Only Origin A hole 1 is digitized. The tour reuses that hole until more official
 - `engine/map_builder.gd` — hole painting, validation, course grouping, and JSON save/load.
 - `engine/npc_hazards.gd` — Cart Girl and Maintenance Guy placement and bounce-surface helpers.
 - `engine/player_carts.gd` — per-player golf cart parking and bounce-surface helpers.
+- `data/brands.json` — brand colors: main, dark, light, and accent for Ding, Muzina, Wesley, Kalloweigh, and Totalist.
+- `engine/brands.gd` — loads `data/brands.json` for badges, club cards, swatches, and bag UI.
 - `data/campaign/catalog.json` — tour clubs, brands, items, caddies, sponsors, and events.
 - `engine/campaign_*.gd` — bag, lineup stars, set bonuses, item effects, AI field, and season flow.
 - `ui/tour.gd` and `scenes/tour.tscn` — tour map, bag, shop, events, and leaderboard.

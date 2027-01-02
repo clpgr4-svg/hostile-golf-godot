@@ -1,0 +1,37 @@
+{
+  "ding": {
+    "name": "Ding",
+    "main": "#1F5FBF",
+    "dark": "#103A7A",
+    "light": "#D6E6FA",
+    "accent": "#FFFFFF"
+  },
+  "muzina": {
+    "name": "Muzina",
+    "main": "#6A1B9A",
+    "dark": "#3E0F5C",
+    "light": "#E1BEE7",
+    "accent": "#FFFFFF"
+  },
+  "wesley": {
+    "name": "Wesley",
+    "main": "#C8102E",
+    "dark": "#8A0B20",
+    "light": "#F9D6DC",
+    "accent": "#FFFFFF"
+  },
+  "kalloweigh": {
+    "name": "Kalloweigh",
+    "main": "#666666",
+    "dark": "#3D3D3D",
+    "light": "#B7B7B7",
+    "accent": "#FFFFFF"
+  },
+  "totalist": {
+    "name": "Totalist",
+    "main": "#BF9000",
+    "dark": "#7F6000",
+    "light": "#FFE599",
+    "accent": "#1A1200"
+  }
+}

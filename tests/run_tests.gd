@@ -40,6 +40,7 @@ func _init() -> void:
 	_test_campaign_ai_hole()
 	_test_npc_hazards()
 	_test_player_carts()
+	_test_brand_colors()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -1353,4 +1354,22 @@ func _test_player_carts() -> void:
 
 	pair._finish_hole_hazards()
 	_ok(pair.grid.carts.is_empty(), "carts leave the hole when it ends")
+
+
+func _hex_near(brand_id: String, role: String, expected: String) -> bool:
+	return HgBrands.hex(brand_id, role).to_upper() == expected.to_upper()
+
+
+func _test_brand_colors() -> void:
+	_ok(_hex_near("ding", "main", "#1F5FBF") and _hex_near("ding", "dark", "#103A7A") and _hex_near("ding", "light", "#D6E6FA"), "Ding uses the blue brand colors")
+	_ok(_hex_near("muzina", "main", "#6A1B9A") and _hex_near("muzina", "dark", "#3E0F5C") and _hex_near("muzina", "light", "#E1BEE7"), "Muzina uses the purple brand colors")
+	_ok(_hex_near("wesley", "main", "#C8102E") and _hex_near("wesley", "dark", "#8A0B20") and _hex_near("wesley", "light", "#F9D6DC"), "Wesley uses the red brand colors")
+	_ok(_hex_near("kalloweigh", "main", "#666666") and _hex_near("kalloweigh", "dark", "#3D3D3D") and _hex_near("kalloweigh", "light", "#B7B7B7"), "Kalloweigh uses the gray brand colors")
+	_ok(_hex_near("kalloweigh", "accent", "#FFFFFF"), "Kalloweigh badge text is white")
+	_ok(_hex_near("totalist", "main", "#BF9000") and _hex_near("totalist", "dark", "#7F6000") and _hex_near("totalist", "light", "#FFE599"), "Totalist uses the fire yellow-orange brand colors")
+	_ok(HgBrands.color("totalist", "main") != Color(0.4, 0.4, 0.4), "Totalist is no longer gray")
+	_ok(HgBrands.color("kalloweigh", "main") != Color(0, 0, 0), "Kalloweigh is no longer black")
+	var catalog_totalist := HgCampaignCatalog.brand("totalist")
+	_ok(str(catalog_totalist.get("main", "")).to_upper() == "#BF9000", "the campaign catalog reads Totalist colors from the brand palette")
+	_ok(str(HgCampaignCatalog.brand("kalloweigh").get("accent", "")).to_upper() == "#FFFFFF", "the campaign catalog reads the Kalloweigh text accent")
 

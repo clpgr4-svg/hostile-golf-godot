@@ -48,7 +48,14 @@ static func item(kind: String, item_id: String) -> Dictionary:
 
 static func brand(brand_id: String) -> Dictionary:
 	var brands: Dictionary = data().get("brands", {})
-	return brands.get(brand_id, {})
+	var info: Dictionary = brands.get(brand_id, {}).duplicate(true)
+	var colors := HgBrands.info(brand_id)
+	for key in ["main", "dark", "light", "accent"]:
+		if colors.has(key):
+			info[key] = colors[key]
+	if not info.has("name") and colors.has("name"):
+		info["name"] = colors["name"]
+	return info
 
 
 static func price_for(rarity: String) -> int:

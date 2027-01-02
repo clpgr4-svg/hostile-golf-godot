@@ -367,7 +367,7 @@ func _screen_bag() -> void:
 		var card := run.bag.lineup_card(slot)
 		var printed_row: Dictionary = printed.get(slot, {})
 		var live: Dictionary = stars.get(slot, {})
-		_label(left, "%s: %s   printed %s   lineup %s" % [
+		_brand_label(left, str(card.get("brand", "")), "%s: %s   printed %s   lineup %s" % [
 			slot,
 			card.get("name", ""),
 			_star_text(printed_row),
@@ -376,11 +376,11 @@ func _screen_bag() -> void:
 	_label(left, "Effective Level %d, tier %s. Bag clubs do not add stars." % [run.bag.effective_level(), run.bag.effective_tier().get("name", "")])
 	_label(left, "Active set bonuses")
 	for bonus in run.bag.active_bonuses():
-		_label(left, "[%s] %s" % [str(bonus.get("scope", "")).to_upper(), bonus.get("text", "")])
+		_brand_label(left, str(bonus.get("brand", "")), "[%s] %s" % [str(bonus.get("scope", "")).to_upper(), bonus.get("text", "")])
 	_label(right, "Clubs in the bag")
 	for card in run.bag.clubs:
 		var uid := str(card.get("uid", ""))
-		_button(right, "%s  %s  %s" % [card.get("name", ""), card.get("type", ""), _star_text(HgCampaignCatalog.star_array_to_dict(card.get("stars", [1, 1, 1, 1])))], func() -> void:
+		_brand_button(right, str(card.get("brand", "")), "%s  %s  %s" % [card.get("name", ""), card.get("type", ""), _star_text(HgCampaignCatalog.star_array_to_dict(card.get("stars", [1, 1, 1, 1])))], func() -> void:
 			selected_uid = uid
 			status = "Selected %s." % card.get("name", "")
 			_refresh()
@@ -425,7 +425,7 @@ func _screen_shop() -> void:
 	var offers: Dictionary = run.data.get("offers", {})
 	for card in offers.get("clubs", []):
 		var club_id := str(card.get("id", ""))
-		_button(left, "Buy %s  $%d  %s" % [card.get("name", ""), run.shop_price("clubs", club_id), card.get("text", "")], func() -> void:
+		_brand_button(left, str(card.get("brand", "")), "Buy %s  $%d  %s" % [card.get("name", ""), run.shop_price("clubs", club_id), card.get("text", "")], func() -> void:
 			var result := run.buy_item("clubs", club_id)
 			status = "Bought %s." % card.get("name", "") if result.get("ok", false) else str(result.get("error", ""))
 			_refresh()
@@ -433,7 +433,7 @@ func _screen_shop() -> void:
 	for kind in ["balls", "accessories", "consumables"]:
 		for card in offers.get(kind, []):
 			var item_id := str(card.get("id", ""))
-			_button(left, "Buy %s  $%d" % [card.get("name", ""), run.shop_price(kind, item_id)], func() -> void:
+			_brand_button(left, str(card.get("brand", "")), "Buy %s  $%d" % [card.get("name", ""), run.shop_price(kind, item_id)], func() -> void:
 				var result := run.buy_item(kind, item_id)
 				status = "Bought %s." % card.get("name", "") if result.get("ok", false) else str(result.get("error", ""))
 				_refresh()
@@ -441,12 +441,12 @@ func _screen_shop() -> void:
 	_label(right, "Sell or trade a club. Keep one of each type.")
 	for card in run.bag.clubs:
 		var uid := str(card.get("uid", ""))
-		_button(right, "Sell %s  $%d" % [card.get("name", ""), run.bag.sell_value(card)], func() -> void:
+		_brand_button(right, str(card.get("brand", "")), "Sell %s  $%d" % [card.get("name", ""), run.bag.sell_value(card)], func() -> void:
 			var result := run.sell_club(uid)
 			status = "Sold for $%d." % int(result.get("value", 0)) if result.get("ok", false) else str(result.get("error", ""))
 			_refresh()
 		)
-		_button(right, "Trade %s" % card.get("name", ""), func() -> void:
+		_brand_button(right, str(card.get("brand", "")), "Trade %s" % card.get("name", ""), func() -> void:
 			var result := run.trade_club(uid)
 			status = "Traded." if result.get("ok", false) else str(result.get("error", ""))
 			run.save()
@@ -463,7 +463,7 @@ func _screen_practice() -> void:
 	_label(left, "Practice Range. Services left: %d" % int(run.data.get("practice_left", 0)))
 	for card in run.bag.clubs:
 		var uid := str(card.get("uid", ""))
-		_button(left, card.get("name", ""), func() -> void:
+		_brand_button(left, str(card.get("brand", "")), str(card.get("name", "")), func() -> void:
 			selected_uid = uid
 			_refresh()
 		)
@@ -491,7 +491,7 @@ func _screen_practice() -> void:
 	)
 	for card in run.data.get("offers", {}).get("reroll", []):
 		var club_id := str(card.get("id", ""))
-		_button(right, "Take %s" % card.get("name", ""), func() -> void:
+		_brand_button(right, str(card.get("brand", "")), "Take %s" % card.get("name", ""), func() -> void:
 			run.accept_reroll(club_id)
 			run.save()
 			status = "Club replaced."
@@ -640,7 +640,7 @@ func _screen_results() -> void:
 	_label(left, "Draft 1 club, or skip for $75. Bag %d / 14." % run.bag.clubs.size())
 	for card in run.data.get("offers", {}).get("draft", []):
 		var club_id := str(card.get("id", ""))
-		_button(left, "%s  %s  %s" % [card.get("name", ""), card.get("rarity", ""), card.get("text", "")], func() -> void:
+		_brand_button(left, str(card.get("brand", "")), "%s  %s  %s" % [card.get("name", ""), card.get("rarity", ""), card.get("text", "")], func() -> void:
 			var result := run.take_draft(club_id, replace_uid)
 			status = str(result.get("error", "Draft complete."))
 			screen = str(run.data.get("screen", "map"))
@@ -656,7 +656,7 @@ func _screen_results() -> void:
 		_label(right, "Bag full. Select a club to replace.")
 		for card in run.bag.clubs:
 			var uid := str(card.get("uid", ""))
-			_button(right, "Replace %s" % card.get("name", ""), func() -> void:
+			_brand_button(right, str(card.get("brand", "")), "Replace %s" % card.get("name", ""), func() -> void:
 				replace_uid = uid
 				status = "Next draft pick replaces %s." % card.get("name", "")
 				_refresh()
@@ -733,6 +733,68 @@ func _label(parent: Control, text: String) -> void:
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(label)
+
+
+func _brand_badge(brand_id: String) -> Control:
+	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(78, 22)
+	var style := StyleBoxFlat.new()
+	if brand_id == "" or HgBrands.info(brand_id).is_empty():
+		style.bg_color = Color(0.22, 0.24, 0.22)
+		style.border_color = Color(0.4, 0.42, 0.4)
+	else:
+		style.bg_color = HgBrands.color(brand_id, "main")
+		style.border_color = HgBrands.color(brand_id, "dark")
+	style.set_border_width_all(2)
+	style.set_content_margin_all(3)
+	badge.add_theme_stylebox_override("panel", style)
+	var label := Label.new()
+	label.text = HgBrands.display_name(brand_id)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", HgBrands.text_color(brand_id) if brand_id != "" else Color(0.9, 0.9, 0.88))
+	label.add_theme_font_size_override("font_size", 11)
+	badge.add_child(label)
+	return badge
+
+
+func _brand_label(parent: Control, brand_id: String, text: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(_brand_badge(brand_id))
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if brand_id != "":
+		label.add_theme_color_override("font_color", HgBrands.color(brand_id, "light"))
+	row.add_child(label)
+	parent.add_child(row)
+
+
+func _brand_button(parent: Control, brand_id: String, text: String, callback: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(_brand_badge(brand_id))
+	var button := Button.new()
+	button.text = text
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if brand_id != "" and not HgBrands.info(brand_id).is_empty():
+		var normal := StyleBoxFlat.new()
+		normal.bg_color = HgBrands.color(brand_id, "dark")
+		normal.set_content_margin_all(6)
+		var hover := StyleBoxFlat.new()
+		hover.bg_color = HgBrands.color(brand_id, "main")
+		hover.set_content_margin_all(6)
+		button.add_theme_stylebox_override("normal", normal)
+		button.add_theme_stylebox_override("hover", hover)
+		button.add_theme_stylebox_override("pressed", hover)
+		button.add_theme_color_override("font_color", HgBrands.text_color(brand_id))
+		button.add_theme_color_override("font_hover_color", HgBrands.text_color(brand_id))
+		button.add_theme_color_override("font_pressed_color", HgBrands.text_color(brand_id))
+	button.pressed.connect(callback)
+	row.add_child(button)
+	parent.add_child(row)
 
 
 func _button(parent: Control, text: String, callback: Callable) -> void:

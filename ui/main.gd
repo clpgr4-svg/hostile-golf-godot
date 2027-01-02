@@ -324,6 +324,7 @@ func _build_ui() -> void:
 
 	var trees := Button.new()
 	trees.text = "Ding set: ignore trees this shot"
+	_tint_brand_button(trees, "ding")
 	trees.pressed.connect(func() -> void:
 		if HgCampaignRun.active != null:
 			HgCampaignRun.active.effects.shot_flags["ignore_trees"] = true
@@ -334,6 +335,7 @@ func _build_ui() -> void:
 
 	var scatter_reroll := Button.new()
 	scatter_reroll.text = "Kalloweigh set: reroll scatter"
+	_tint_brand_button(scatter_reroll, "kalloweigh")
 	scatter_reroll.pressed.connect(func() -> void:
 		if HgCampaignRun.active != null:
 			HgCampaignRun.active.effects.shot_flags["scatter_reroll"] = true
@@ -344,6 +346,7 @@ func _build_ui() -> void:
 
 	var approach_reroll := Button.new()
 	approach_reroll.text = "Reroll approach this shot"
+	_tint_brand_button(approach_reroll, "totalist")
 	approach_reroll.pressed.connect(func() -> void:
 		if HgCampaignRun.active != null:
 			HgCampaignRun.active.effects.shot_flags["approach_reroll"] = true
@@ -747,6 +750,21 @@ func _draw_npcs(hole: HgGridMap) -> void:
 		draw_rect(rect, Color(0.55, 0.55, 0.58))
 		draw_rect(rect, Color(0.15, 0.15, 0.16), false, 1.5)
 		draw_string(ThemeDB.fallback_font, rect.position + Vector2(3, 11), HgNpcHazards.marker(str(npc.get("kind", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.08, 0.08, 0.08))
+
+
+func _tint_brand_button(button: Button, brand_id: String) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = HgBrands.color(brand_id, "dark")
+	normal.set_content_margin_all(6)
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = HgBrands.color(brand_id, "main")
+	hover.set_content_margin_all(6)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", hover)
+	button.add_theme_color_override("font_color", HgBrands.text_color(brand_id))
+	button.add_theme_color_override("font_hover_color", HgBrands.text_color(brand_id))
+	button.add_theme_color_override("font_pressed_color", HgBrands.text_color(brand_id))
 
 
 func _terrain_color(terrain: String) -> Color:
