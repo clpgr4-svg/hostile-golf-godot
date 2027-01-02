@@ -46,6 +46,8 @@ func _init() -> void:
 	_test_rock_docs_have_no_bounce_cap()
 	_test_fringe_terrain_and_course_boards()
 	_test_course_weather_profiles()
+	_test_course_generator_determinism_and_validity()
+	_test_course_generator_qc_and_assembly()
 	print("Passed: %d  Failed: %d" % [passes, failures.size()])
 	for failure in failures:
 		print("FAIL: ", failure)
@@ -1651,4 +1653,118 @@ func _test_course_weather_profiles() -> void:
 	_ok(started.get("ok", false) and match_state.weather == "north", "a hole weather profile can force the opening weather")
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _test_course_generator_determinism_and_validity() -> void:
+	var parsed := HgCourseSeed.parse("HG1-9-T3P-7K9Q2XM4")
+	_ok(parsed.get("ok", false) and str(parsed.get("text", "")) == "HG1-9-T3P-7K9Q2XM4", "HG1 seeds parse and round-trip")
+	_ok(HgCourseSeed.child_seed(99, 7, 0) != HgCourseSeed.child_seed(99, 6, 0), "hole child seeds stay independent")
+	var first := HgHoleGenerator.generate({"seed": 4242, "tier": 2, "theme": "parkland", "par": 4, "archetype": "dogleg_left"})
+	var second := HgHoleGenerator.generate({"seed": 4242, "tier": 2, "theme": "parkland", "par": 4, "archetype": "dogleg_left"})
+	_ok(str(first.get("rows", [])) == str(second.get("rows", [])), "the same hole seed rebuilds the same rows")
+	var check := HgMapBuilder.validate_hole(first)
+	_ok(check.get("ok", false), "a generated hole passes builder validation")
+	var off_rough := false
+	for warning in check.get("warnings", []):
+		if str(warning).contains("not on rough"):
+			off_rough = true
+	_ok(not off_rough, "generated trees stay on rough")
+	_ok(first.get("tees", {}).get("pink", []).size() == 1 and first.get("tees", {}).get("purple", []).size() == 1, "a generated hole has one pink tee and one purple tee")
+	var fringe := 0
+	var greens := 0
+	for row in first.get("rows", []):
+		fringe += str(row).count("C")
+		greens += str(row).count("G")
+	_ok(fringe > 0 and greens >= 8, "generated greens include a fringe collar")
+	_ok(first.get("npc_spawn_zone", []).size() > 0, "generated holes paint an NPC spawn zone")
+	var grid := HgGridMap.new()
+	grid.apply_dict(first)
+	var fringe_cell := Vector2i(-1, -1)
+	for y in range(grid.height):
+		for x in range(grid.width):
+			if grid.terrain_at(Vector2i(x, y)) == "C":
+				fringe_cell = Vector2i(x, y)
+				break
+		if fringe_cell.x >= 0:
+			break
+	_ok(fringe_cell.x >= 0 and grid.can_fringe_putt(fringe_cell, _config()), "generated fringe can declare a fringe putt")
+
+	var course_a := HgCourseGenerator.generate({"seed": "HG1-9-T2W-7K9Q2XM4", "qc": false})
+	var course_b := HgCourseGenerator.generate({"seed": "HG1-9-T2W-7K9Q2XM4", "qc": false})
+	_ok(course_a.get("ok", false) and course_a.get("holes", []).size() == 9, "a 9-hole seed builds nine holes")
+	_ok(str(course_a.get("holes", [])[0].get("rows", [])) == str(course_b.get("holes", [])[0].get("rows", [])), "the same course seed rebuilds the same holes")
+	_ok(int(course_a.get("par_total", 0)) == 36, "a generated 9-hole course totals par 36")
+	var before: Array = []
+	for i in range(6):
+		before.append(str(course_a.get("holes", [])[i].get("rows", [])))
+	var rerolled := HgCourseGenerator.reroll_hole(course_a, 7, {"qc": false})
+	var unchanged := true
+	for i in range(6):
+		if str(rerolled.get("holes", [])[i].get("rows", [])) != str(before[i]):
+			unchanged = false
+	_ok(unchanged, "rerolling hole 7 leaves holes 1-6 unchanged")
+	_ok(str(rerolled.get("holes", [])[6].get("rows", [])) != str(course_a.get("holes", [])[6].get("rows", [])), "rerolling hole 7 changes that hole")
+
+
+func _test_course_generator_qc_and_assembly() -> void:
+	var generated := 0
+	var valid := 0
+	for i in range(8):
+		var hole := HgHoleGenerator.generate({"seed": 8000 + i, "tier": 1 + (i % 5), "theme": "parkland", "par": 3 + (i % 3)})
+		generated += 1
+		var check := HgMapBuilder.validate_hole(hole)
+		var trees_ok := true
+		for warning in check.get("warnings", []):
+			if str(warning).contains("not on rough"):
+				trees_ok = false
+		if check.get("ok", false) and trees_ok and hole.get("npc_spawn_zone", []).size() > 0:
+			valid += 1
+	_ok(generated == 8 and valid == 8, "generated holes across tiers stay valid")
+
+	var broken := HgMapBuilder.blank_hole(12, 8, "W")
+	broken["name"] = "Walled Green"
+	broken["par"] = 3
+	HgMapBuilder.set_cell(broken, Vector2i(1, 1), "P")
+	HgMapBuilder.set_cell(broken, Vector2i(2, 1), "U")
+	HgMapBuilder.set_cell(broken, Vector2i(9, 4), "G")
+	var broken_report := HgHoleQc.evaluate(broken, {"tier": 3, "sims_enabled": false})
+	_ok(not broken_report.get("hard_ok", true), "QC rejects a green sealed in water")
+
+	var fair := HgHoleGenerator.generate({"seed": 5150, "tier": 3, "theme": "dunes", "par": 4, "archetype": "straight"})
+	var fair_report := HgHoleQc.evaluate(fair, {"tier": 3, "theme": "dunes", "sims": 1, "master": 5150, "hole_index": 1})
+	_ok(fair_report.get("hard_ok", false), "QC accepts a generated hole that clears the hard gates")
+	_ok(int(fair_report.get("sims", {}).get("sims", 0)) > 0, "QC runs AI simulations with hazards enabled")
+	_ok(float(fair_report.get("sims", {}).get("softlock_rate", 1.0)) == 0.0, "QC simulations finish without softlocks")
+
+	var full := HgCourseGenerator.generate({"seed": "HG1-18-T3P-7K9Q2XM4", "qc": false})
+	_ok(full.get("ok", false) and full.get("holes", []).size() == 18, "an 18-hole seed builds eighteen holes")
+	var par_total := int(full.get("par_total", 0))
+	_ok(par_total >= 70 and par_total <= 73, "a generated 18-hole course totals about par 72")
+	var previous := ""
+	var left := 0
+	var right := 0
+	var repeats := false
+	for hole in full.get("holes", []):
+		var archetype := str(hole.get("archetype", ""))
+		if archetype == previous:
+			repeats = true
+		previous = archetype
+		if archetype == "dogleg_left":
+			left += 1
+		elif archetype == "dogleg_right":
+			right += 1
+	_ok(not repeats, "generated courses avoid back-to-back identical archetypes")
+	_ok(absi(left - right) <= 1, "generated courses balance left and right doglegs")
+	var board: Dictionary = full.get("board", {})
+	_ok(int(board.get("width", 0)) <= HgMapBuilder.MAX_WIDTH and int(board.get("height", 0)) <= HgMapBuilder.MAX_HEIGHT, "the shared 18-hole board fits the raised canvas cap")
+	_ok(board.get("hole_owner", []).size() == int(board.get("height", 0)), "the shared board records hole ownership")
+	_ok(str(full.get("course", {}).get("weather_profile", {}).get("theme", "")) == "parkland", "generated courses save tournament-themed weather")
+
+	var run := HgCampaignRun.new()
+	run.start_new(_pawn(), 77, 1)
+	var curated := run._event_holes(3, {"generated": false})
+	_ok(curated.size() == 3 and not bool(curated[0].get("generated", false)), "curated campaign events still use the existing hole rotation")
+	var generated_event := run._event_holes(3, {"id": "testgen", "generated": true, "tier": 2, "theme": "parkland", "name": "Generated Stop"})
+	_ok(generated_event.size() == 3 and bool(generated_event[0].get("generated", false)), "generated campaign events supplement the curated rotation")
+	_ok(str(generated_event[0].get("weather_profile", {}).get("theme", "")) == "parkland", "generated campaign events carry tournament-themed weather")
 

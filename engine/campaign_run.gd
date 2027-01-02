@@ -171,6 +171,9 @@ func generate_act_map(act: int, seed: int) -> Dictionary:
 			"tier_max": "",
 			"limited_bag": false,
 			"condition": "",
+			"generated": true,
+			"theme": "monsters",
+			"tier": 5,
 			"next": [],
 		}
 		nodes.append(champ)
@@ -237,8 +240,19 @@ func _make_node(act: int, step: int, index: int, local: HgRng, steps: int) -> Di
 		"limited_bag": limited,
 		"condition": condition,
 		"qualifier": act == 1 and step == 0,
+		"generated": node_type in ["tournament", "major"] and not (act == 1 and step == 0) and local.randi_range(0, 1) == 0,
+		"theme": _theme_for_act(act),
+		"tier": 1 if act == 1 and step == 0 else (2 if act == 1 else (3 if act == 2 else 4)),
 		"next": [],
 	}
+
+
+func _theme_for_act(act: int) -> String:
+	if act >= 3:
+		return "monsters"
+	if act == 2:
+		return "dunes"
+	return "parkland"
 
 
 func _node_name(node_type: String) -> String:
@@ -328,7 +342,7 @@ func enter_node(node_id: String) -> Dictionary:
 
 func start_tournament(node: Dictionary) -> Dictionary:
 	var field := _build_field(node)
-	var holes := _event_holes(int(node.get("holes", 3)))
+	var holes := _event_holes(int(node.get("holes", 3)), node)
 	data["tournament"] = {
 		"node": node.duplicate(true),
 		"field": field,
@@ -1048,13 +1062,61 @@ func _fill_field(field: Array, pool: Array, limit: int) -> void:
 		field.append({"id": pick.id, "name": pick.golfer_name, "golfer": _golfer_dict(pick), "strokes": 0})
 
 
-func _event_holes(count: int) -> Array:
+func _event_holes(count: int, node: Dictionary = {}) -> Array:
+	if bool(node.get("generated", false)):
+		var generated := _generated_event_holes(count, node)
+		if not generated.is_empty():
+			return generated
 	var rotation := HgCampaignCatalog.tour_holes()
-	if rotation.is_empty():
-		rotation = [{"path": HgMapBuilder.OFFICIAL_HOLE_PATH, "name": "Origin A Hole 1", "par": 5}]
+	var curated: Array = []
+	for hole in rotation:
+		if not str(hole.get("id", "")).begins_with("gen_"):
+			curated.append(hole)
+	if curated.is_empty():
+		curated = rotation
+	if curated.is_empty():
+		curated = [{"path": HgMapBuilder.OFFICIAL_HOLE_PATH, "name": "Origin A Hole 1", "par": 5}]
 	var holes: Array = []
 	for i in range(count):
-		holes.append(rotation[i % rotation.size()])
+		holes.append(curated[i % curated.size()])
+	return holes
+
+
+func _generated_event_holes(count: int, node: Dictionary) -> Array:
+	var scope := str(count)
+	if count >= 18:
+		scope = "18"
+	elif count == 9:
+		scope = "9"
+	var tier := int(node.get("tier", 3))
+	var theme := str(node.get("theme", "parkland"))
+	var master := absi(int(data.get("seed", 1)) + str(node.get("id", "")).hash()) & 0xFFFFFFFFFF
+	var seed_text := HgCourseSeed.format_seed(scope, tier, theme, master)
+	var result := HgCourseGenerator.generate({
+		"seed": seed_text,
+		"hole_count": count,
+		"tier": tier,
+		"theme": theme,
+		"qc": true,
+		"sims": 1,
+		"name": str(node.get("name", "Generated Event")),
+	})
+	if not result.get("ok", false):
+		return []
+	HgCourseGenerator.save_result(result)
+	var holes: Array = []
+	var profile := HgMapBuilder.theme_weather_profile(theme)
+	for hole in result.get("holes", []):
+		holes.append({
+			"path": HgMapBuilder.custom_hole_path(str(hole.get("id", ""))),
+			"name": str(hole.get("name", "Hole")),
+			"par": int(hole.get("par", 4)),
+			"id": str(hole.get("id", "")),
+			"weather_profile": profile,
+			"generated": true,
+		})
+	if count < holes.size():
+		holes.resize(count)
 	return holes
 
 

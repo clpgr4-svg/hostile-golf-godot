@@ -56,6 +56,15 @@ var file_dialog: FileDialog
 var weather_mode: OptionButton
 var weather_theme: OptionButton
 var weather_spins: Dictionary = {}
+var gen_mode: OptionButton
+var gen_par: OptionButton
+var gen_archetype: OptionButton
+var gen_tier: OptionButton
+var gen_theme: OptionButton
+var gen_count: SpinBox
+var gen_seed: LineEdit
+var gen_badge: Label
+var generated_result: Dictionary = {}
 
 
 func _ready() -> void:
@@ -305,6 +314,40 @@ func _build_ui() -> void:
 		var spin := _spin(0, 12, 1 if key != "calm" else 4, key.capitalize() + " ")
 		weather_spins[key] = spin
 		right.add_child(spin)
+
+	right.add_child(_label("Generator"))
+	gen_mode = OptionButton.new()
+	for mode_name in ["Single Hole", "9-Hole Course", "18-Hole Course", "Custom Hole Count"]:
+		gen_mode.add_item(mode_name)
+	right.add_child(gen_mode)
+	gen_count = _spin(1, 36, 9, "Holes ")
+	right.add_child(gen_count)
+	gen_par = OptionButton.new()
+	for par_name in ["Par Auto", "Par 3", "Par 4", "Par 5"]:
+		gen_par.add_item(par_name)
+	right.add_child(gen_par)
+	gen_archetype = OptionButton.new()
+	for shape_name in ["Archetype Auto", "Straight", "Dogleg Left", "Dogleg Right", "Double Dogleg", "Island Green", "Risk-Reward Cape"]:
+		gen_archetype.add_item(shape_name)
+	right.add_child(gen_archetype)
+	gen_tier = OptionButton.new()
+	for tier_name in ["Q-Skull", "Tier 2", "Tier 3", "Tier 4", "The Monsters"]:
+		gen_tier.add_item(tier_name)
+	gen_tier.select(2)
+	right.add_child(gen_tier)
+	gen_theme = OptionButton.new()
+	for theme_name in ["Parkland", "Wetlands", "Dunes", "Quarry", "Monsters"]:
+		gen_theme.add_item(theme_name)
+	right.add_child(gen_theme)
+	gen_seed = LineEdit.new()
+	gen_seed.placeholder_text = "HG1-9-T3P-7K9Q2XM4"
+	right.add_child(gen_seed)
+	right.add_child(_button("Randomize seed", _randomize_seed))
+	right.add_child(_button("Copy seed", _copy_seed))
+	right.add_child(_button("Generate", _generate_course))
+	right.add_child(_button("Reroll this hole", _reroll_hole))
+	gen_badge = _label("QC: not run")
+	right.add_child(gen_badge)
 
 	file_dialog = FileDialog.new()
 	file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
@@ -969,3 +1012,111 @@ func _capture_and_quit() -> void:
 	var image := get_viewport().get_texture().get_image()
 	image.save_png(OS.get_environment("HG_CAPTURE"))
 	get_tree().quit()
+
+
+func _generator_options() -> Dictionary:
+	var scopes := ["hole", "9", "18", "custom"]
+	var scope := str(scopes[gen_mode.selected]) if gen_mode != null else "9"
+	var hole_count := 1
+	if scope == "9":
+		hole_count = 9
+	elif scope == "18":
+		hole_count = 18
+	elif scope == "custom":
+		hole_count = int(gen_count.value)
+		scope = str(hole_count)
+	var themes := ["parkland", "wetlands", "dunes", "quarry", "monsters"]
+	var archetypes := ["auto", "straight", "dogleg_left", "dogleg_right", "double_dogleg", "island", "cape"]
+	var par := 0
+	if gen_par != null and gen_par.selected > 0:
+		par = gen_par.selected + 2
+	var seed_text := gen_seed.text.strip_edges() if gen_seed != null else ""
+	return {
+		"seed": seed_text,
+		"scope": scope,
+		"hole_count": hole_count,
+		"tier": (gen_tier.selected + 1) if gen_tier != null else 3,
+		"theme": str(themes[gen_theme.selected]) if gen_theme != null else "parkland",
+		"par": par,
+		"archetype": str(archetypes[gen_archetype.selected]) if gen_archetype != null else "auto",
+		"qc": true,
+		"sims": 2,
+		"name": "Generated Course",
+	}
+
+
+func _randomize_seed() -> void:
+	var options := _generator_options()
+	var master := HgCourseSeed.random_master()
+	gen_seed.text = HgCourseSeed.format_seed(str(options.get("scope", "9")), int(options.get("tier", 3)), str(options.get("theme", "parkland")), master)
+
+
+func _copy_seed() -> void:
+	if gen_seed != null and gen_seed.text.strip_edges() != "":
+		DisplayServer.clipboard_set(gen_seed.text.strip_edges())
+		status_label.text = "Copied seed %s." % gen_seed.text.strip_edges()
+
+
+func _generate_course() -> void:
+	var options := _generator_options()
+	if str(options.get("seed", "")) == "":
+		_randomize_seed()
+		options = _generator_options()
+	status_label.text = "Generating %s..." % options.get("seed", "")
+	generated_result = HgCourseGenerator.generate(options)
+	if not generated_result.get("ok", false):
+		status_label.text = str(generated_result.get("error", "Generation failed."))
+		return
+	gen_seed.text = str(generated_result.get("seed", ""))
+	_show_generated_result()
+
+
+func _reroll_hole() -> void:
+	if generated_result.is_empty():
+		status_label.text = "Generate a course before rerolling a hole."
+		return
+	_push_undo()
+	var hole_index := int(hole.get("hole", 1))
+	generated_result = HgCourseGenerator.reroll_hole(generated_result, hole_index, _generator_options())
+	if not generated_result.get("ok", false):
+		status_label.text = str(generated_result.get("error", "Reroll failed."))
+		return
+	_show_generated_result()
+
+
+func _show_generated_result() -> void:
+	var holes: Array = generated_result.get("holes", [])
+	if holes.is_empty():
+		return
+	var board: Dictionary = generated_result.get("board", {})
+	if holes.size() == 1:
+		hole = holes[0]
+	else:
+		hole = HgMapBuilder.normalize_hole({
+			"id": str(generated_result.get("course", {}).get("id", "generated_board")),
+			"name": str(generated_result.get("course", {}).get("name", "Generated Course")),
+			"hole": 1,
+			"par": int(holes[0].get("par", 4)),
+			"width": int(board.get("width", 24)),
+			"height": int(board.get("height", 16)),
+			"rows": board.get("rows", []),
+			"hole_owner": board.get("hole_owner", []),
+			"active_hole": 1,
+			"custom": true,
+		})
+	course = generated_result.get("course", {})
+	course_name.text = str(course.get("name", ""))
+	course_kind.select(1 if str(course.get("kind", "")) == "course" else 0)
+	_apply_weather_profile(HgMapBuilder.normalize_weather_profile(course.get("weather_profile", {})))
+	read_only = false
+	_refresh_form()
+	_refresh_warnings()
+	_resize_canvas()
+	var badge := "QC: generated"
+	if holes[0].has("qc"):
+		badge = str(holes[0].get("qc", {}).get("summary", badge))
+	gen_badge.text = badge
+	status_label.text = "Generated %s, par %d. Save writes a normal course." % [generated_result.get("seed", ""), int(generated_result.get("par_total", 0))]
+	if not HgCourseGenerator.save_result(generated_result):
+		status_label.text = "Generated the course, but saving failed."
+	_refresh_lists()

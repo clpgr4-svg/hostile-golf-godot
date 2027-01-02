@@ -15,7 +15,7 @@ godot --headless --path . --quit-after 2
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, the player creator mapping, budget, and save/edit/delete flow, the exact landing-odds heat map, the map builder paint, validation, and save/load flow, the tour campaign lineup stars, set-bonus scopes, item effects, cuts, purses, strikes, and seeded run generation, NPC bounce hazards, and per-player golf carts.
+The test script exits non-zero if any assertion fails. It covers scatter math, wind, diagonal distance, tree paths, abilities, the putting chart, seeded rolls, a full Origin A hole 1 played to completion, the player creator mapping, budget, and save/edit/delete flow, the exact landing-odds heat map, the map builder paint, validation, and save/load flow, the tour campaign lineup stars, set-bonus scopes, item effects, cuts, purses, strikes, and seeded run generation, NPC bounce hazards, per-player golf carts, fringe collars, course weather, and the seeded course generator.
 
 ## Player creator
 
@@ -33,7 +33,11 @@ Each of the 20 slots (5 clubs x Range, Accuracy, Shot Shaping, Approach) takes 1
 
 Open **Map Builder** from the play menu. Create a grid, paint terrain, and set the hole name, number, and par. Brush, fill, rectangle, and eraser are available, with undo and redo. Trees can only be painted onto rough. Validation warns when an existing tree is not on rough. A tree cell stores `T`, so the warning treats a tree as on rough when it touches rough or joins a tree group that touches rough. A hole needs at least one pink tee and one green square before playtest.
 
-Fringe collars use terrain `C`. A fringe putt is available from fringe, and from fairway or rough beside the current green. Rendering layer order, bottom to top, is rough, fairway, fringe, water, sand, green, then rock. NPC markers and player carts draw on top of rock. `HgMapBuilder.RENDER_LAYER_ORDER` stores that order for a later edge-smoothing renderer. Custom holes save under `user://custom_holes/`. Maps and courses save in `user://custom_courses.json` and show a par total. Official Origin A data stays read-only; use **Duplicate selected to edit** to make a custom copy. An optional background image can sit under the grid, with opacity, offset, and scale for tracing course art.
+Fringe collars use terrain `C`. A fringe putt is available from fringe, and from fairway or rough beside the current green. Rendering layer order, bottom to top, is rough, fairway, fringe, water, sand, green, then rock. NPC markers and player carts draw on top of rock. `HgMapBuilder.RENDER_LAYER_ORDER` stores that order for a later edge-smoothing renderer. Custom holes save under `user://custom_holes/`. Maps and courses save in `user://custom_courses.json` and show a par total. A course can also save its own weather deck or wind profile. Official Origin A data stays read-only; use **Duplicate selected to edit** to make a custom copy. An optional background image can sit under the grid, with opacity, offset, and scale for tracing course art. The canvas cap is 180 by 160 so a generated 9-hole or 18-hole board fits on one grid.
+
+## Course generator
+
+The map builder **Generator** panel builds a single hole, a 9-hole course, an 18-hole course, or a custom hole count from an `HG1-...` seed. The same seed rebuilds the same holes. **Reroll this hole** changes only the selected hole. Generated holes are normal map-builder holes: fringe collars, trees only on rough, NPC spawn zones, and a QC pass that checks validation, landing odds, and short AI simulations with NPC hazards, player carts, and the course weather. Generated courses supplement the curated tour holes. Some later tour events and the championship use a generated board and that event's weather theme.
 
 ## Tour campaign
 
@@ -43,7 +47,7 @@ The bag holds up to 14 clubs and must keep one of each type. The lineup can chan
 
 Ability sponsorship unlocks at the Pawn qualifier, Q-Skull, the Act 1 opening event. Big Hitter maps to Ding, Unconventional Stance to Muzina, Scrambler to Wesley, Deadeye to Kalloweigh, and Closer to Totalist. Strategist stays a free agent. `sponsor_unlock` in `data/campaign/catalog.json` defaults to `make_cut`; set it to `top3` to require a top-3 Q-Skull finish. After unlock, a sponsored club draft guarantees one sponsor-brand card when that brand has an eligible club, and a Strategist draws 4 and picks 1. The campaign HUD shows the sponsor badge, and the save file stores the unlock. Older saves without those fields load as unsponsored. The season map branches through tournaments, Majors, the Pro Shop, Practice Range, sponsors, caddies, random events, and the Clubhouse. Events are played against 7 AI golfers. Three missed cuts end the season. A saved season lives in `user://tour_run.json`, and career unlocks live in `user://tour_meta.json`.
 
-Only Origin A hole 1 is digitized. The tour reuses that hole until more official holes are added. Custom holes and courses from the map builder are included in the rotation when they exist.
+Only Origin A hole 1 is digitized. The tour reuses that hole until more official holes are added. Custom holes and courses from the map builder are included in the rotation when they exist. Generated event courses are added beside that curated rotation.
 
 ## Play the included hole
 
@@ -74,6 +78,8 @@ Only Origin A hole 1 is digitized. The tour reuses that hole until more official
 - `ui/tour.gd` and `scenes/tour.tscn` — tour map, bag, shop, events, and leaderboard.
 - `ui/main.gd` and `scenes/main.tscn` — minimal playable scene and golfer select.
 - `ui/builder.gd` and `scenes/builder.tscn` — in-game map builder.
+- `engine/hole_generator.gd`, `engine/course_generator.gd`, `engine/hole_qc.gd`, and `engine/course_gen_seed.gd` — seeded course generation and QC.
+- `docs/course_generator_design.md` — approved generator design.
 - `ui/creator.gd` and `scenes/creator.tscn` — player creator screen.
 - `tools/import_golfers.py` — rebuilds `data/golfers.json` from `data/source/player_cards.xlsx`.
 - `tools/digitize_origin_a.py` — rebuilds the hole grid from `data/source/origin_a_map.png`.
